@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { api, ApiError } from "../api/client";
 import type { RegisterOut } from "../api/types";
 import { homeOf, useAuth } from "../lib/auth";
+import AuthShell from "../components/AuthShell";
 import { useTitle } from "../lib/useTitle";
 
 type RequestedRole = "conseiller" | "ml";
@@ -86,7 +87,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="carte mx-auto max-w-md p-6">
+    <AuthShell>
       <h1 className="titre-page">Inscription du personnel</h1>
       <p className="mt-1 text-sm text-texte-2">
         Pour les conseillers et l'équipe ML / data. Un administrateur examine la demande, active le
@@ -178,6 +179,6 @@ export default function RegisterPage() {
           Se connecter
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }

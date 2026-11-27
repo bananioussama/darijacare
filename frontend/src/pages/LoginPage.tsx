@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 
 import { ApiError } from "../api/client";
 import { homeOf, useAuth } from "../lib/auth";
+import AuthShell from "../components/AuthShell";
 import { useTitle } from "../lib/useTitle";
 
 export default function LoginPage() {
@@ -46,7 +47,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="carte mx-auto max-w-md p-6">
+    <AuthShell>
       <h1 className="titre-page">Connexion du personnel</h1>
       <p className="mt-1 text-sm text-texte-2">
         Réservée aux conseillers, à l'équipe ML / data et aux administrateurs. La session dure 15
@@ -100,6 +101,6 @@ export default function LoginPage() {
       <Link to="/inscription" className="bouton-secondaire mt-2 w-full">
         S'inscrire
       </Link>
-    </div>
+    </AuthShell>
   );
 }

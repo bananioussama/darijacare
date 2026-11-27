@@ -102,7 +102,7 @@ def test_migrations_match_the_models(migrated: str) -> None:
             version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
     finally:
         engine.dispose()
-    assert diff == [] and version == "0001"
+    assert diff == [] and version == "0002"  # 0002 : inscription du personnel
 
 
 def test_qdrant_indexing_is_idempotent(qdrant_url: str) -> None:

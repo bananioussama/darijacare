@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { MAX_CHARS, MIN_CHARS } from "../lib/labels";
+import { Icon } from "./Icons";
 
 export default function Composer({
   disabled,
@@ -23,7 +24,7 @@ export default function Composer({
 
   return (
     <form
-      className="flex items-end gap-2"
+      className="flex items-end gap-3 rounded-bouton p-1 transition focus-within:ring-4 focus-within:ring-vif/15"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -38,7 +39,7 @@ export default function Composer({
           dir="auto"
           rows={2}
           maxLength={MAX_CHARS}
-          className="champ min-h-14 resize-y"
+          className="min-h-14 w-full resize-none rounded-bouton bg-transparent px-2 py-2 text-base leading-relaxed text-texte placeholder:text-texte-2 focus:outline-none focus-visible:outline-none"
           placeholder="Écrivez en arabe, en arabizi ou en darija mêlée de français…"
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -50,7 +51,7 @@ export default function Composer({
           }}
           aria-describedby="message-aide"
         />
-        <p id="message-aide" className="mt-1 text-xs text-texte-2">
+        <p id="message-aide" className="px-2 pt-1 text-xs text-texte-2">
           {length > 0 && length < MIN_CHARS
             ? `${MIN_CHARS} caractères minimum.`
             : `${length}/${MAX_CHARS} · Entrée pour envoyer, Maj+Entrée pour aller à la ligne.`}
@@ -58,9 +59,10 @@ export default function Composer({
       </div>
       <button
         type="submit"
-        className="bouton-principal mb-6 min-w-11"
+        className="bouton-principal mb-6 min-w-11 px-5"
         disabled={!valid || disabled}
       >
+        <Icon name="send" className="size-4" />
         Envoyer
       </button>
     </form>

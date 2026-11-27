@@ -64,7 +64,10 @@ describe("App", () => {
     await user.type(screen.getByLabelText("Identifiant"), "ml1");
     await user.type(screen.getByLabelText("Mot de passe"), "un-mot-de-passe-long");
     await user.click(screen.getByRole("button", { name: "Se connecter" }));
-    expect(await screen.findByRole("heading", { name: "Tableau de bord" })).toBeInTheDocument();
+    // Login, redirection and dashboard loading: role queries are slow in jsdom with the icon menu.
+    expect(
+      await screen.findByRole("heading", { name: "Tableau de bord" }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("0,895")).toBeInTheDocument(); // F1 macro (test)
     expect(screen.getByText("25 %")).toBeInTheDocument();
     expect(screen.getByText("1 900 ms")).toBeInTheDocument();

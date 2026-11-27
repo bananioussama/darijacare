@@ -72,3 +72,11 @@ retrain:
   gradient_checkpointing: true
   seeds: [42, 43, 44]
   val_batch_size: 32
+  # Ajouts au protocole publié, pour corriger les faiblesses mesurées au test (docs/qualite.md) :
+  # fautes de frappe (−8,45 points de F1) et rappel du besoin d'un conseiller (0,745).
+  # Valeurs fixées a priori (pas de recherche d'hyperparamètres, faute de temps GPU) ; l'époque
+  # retenue est choisie sur la validation, et la mise en service passe par le contrôle de
+  # non-régression du registre.
+  augment_prob: 0.3            # 30 % des messages remplacés par une copie bruitée, à chaque époque
+  augment_word_rate: 0.12      # environ 12 % des mots d'une copie bruitée reçoivent une erreur
+  needs_human_pos_weight: 2.0  # poids de la réponse « oui » à la question du besoin d'un conseiller

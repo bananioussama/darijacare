@@ -1,0 +1,143 @@
+{
+  "nlu_model": "retrain-seed42",
+  "perturbations": {
+    "brievete": {
+      "baisse_f1_points": 30.14,
+      "category_acc": 0.7145,
+      "cible_atteinte": false,
+      "intent_end_to_end": 0.5944,
+      "intent_f1_macro": 0.5875,
+      "messages_modifies": 0.9919,
+      "needs_human_acc": 0.8934,
+      "par_ecriture": {
+        "arabic": {
+          "apres": 0.5183,
+          "avant": 0.8874,
+          "baisse_points": 36.91
+        },
+        "arabizi": {
+          "apres": 0.6076,
+          "avant": 0.8827,
+          "baisse_points": 27.51
+        },
+        "mixed": {
+          "apres": 0.7091,
+          "avant": 0.894,
+          "baisse_points": 18.49
+        }
+      }
+    },
+    "caracteres_exotiques": {
+      "baisse_f1_points": 5.01,
+      "category_acc": 0.8979,
+      "cible_atteinte": false,
+      "intent_end_to_end": 0.8401,
+      "intent_f1_macro": 0.8388,
+      "messages_modifies": 1.0,
+      "needs_human_acc": 0.9512,
+      "par_ecriture": {
+        "arabic": {
+          "apres": 0.8378,
+          "avant": 0.8874,
+          "baisse_points": 4.96
+        },
+        "arabizi": {
+          "apres": 0.8265,
+          "avant": 0.8827,
+          "baisse_points": 5.62
+        },
+        "mixed": {
+          "apres": 0.8439,
+          "avant": 0.894,
+          "baisse_points": 5.01
+        }
+      }
+    },
+    "fautes": {
+      "baisse_f1_points": 3.87,
+      "category_acc": 0.8988,
+      "cible_atteinte": true,
+      "intent_end_to_end": 0.8519,
+      "intent_f1_macro": 0.8502,
+      "messages_modifies": 0.9982,
+      "needs_human_acc": 0.9467,
+      "par_ecriture": {
+        "arabic": {
+          "apres": 0.8547,
+          "avant": 0.8874,
+          "baisse_points": 3.27
+        },
+        "arabizi": {
+          "apres": 0.8385,
+          "avant": 0.8827,
+          "baisse_points": 4.42
+        },
+        "mixed": {
+          "apres": 0.8416,
+          "avant": 0.894,
+          "baisse_points": 5.24
+        }
+      }
+    },
+    "mixte": {
+      "baisse_f1_points": 3.54,
+      "category_acc": 0.907,
+      "cible_atteinte": true,
+      "intent_end_to_end": 0.8537,
+      "intent_f1_macro": 0.8535,
+      "messages_modifies": 0.9684,
+      "needs_human_acc": 0.953,
+      "par_ecriture": {
+        "arabic": {
+          "apres": 0.8643,
+          "avant": 0.8874,
+          "baisse_points": 2.31
+        },
+        "arabizi": {
+          "apres": 0.8136,
+          "avant": 0.8827,
+          "baisse_points": 6.91
+        },
+        "mixed": {
+          "apres": 0.8638,
+          "avant": 0.894,
+          "baisse_points": 3.02
+        }
+      }
+    },
+    "translitteration": {
+      "baisse_f1_points": 2.32,
+      "category_acc": 0.9151,
+      "cible_atteinte": true,
+      "intent_end_to_end": 0.8672,
+      "intent_f1_macro": 0.8657,
+      "messages_modifies": 0.9097,
+      "needs_human_acc": 0.953,
+      "par_ecriture": {
+        "arabic": {
+          "apres": 0.8745,
+          "avant": 0.8874,
+          "baisse_points": 1.29
+        },
+        "arabizi": {
+          "apres": 0.8053,
+          "avant": 0.8827,
+          "baisse_points": 7.74
+        },
+        "mixed": {
+          "apres": 0.9003,
+          "avant": 0.894,
+          "baisse_points": -0.63
+        }
+      }
+    }
+  },
+  "reference": {
+    "category_acc": 0.9332,
+    "intent_end_to_end": 0.8898,
+    "intent_f1_macro": 0.8889,
+    "needs_human_acc": 0.9521
+  },
+  "seed": 42,
+  "split": "test"
+}

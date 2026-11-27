@@ -154,11 +154,63 @@ Questions par message : catégorie, produit, urgence, needs_human et la question
 propre catégorie (note de la taxonomie). Reprise automatique à la dernière époque (`state.pt`),
 estimation de durée après 200 pas.
 
-**Statut** : test de fumée réussi en local (1 époque, 64 messages : chargement, entraînement,
-validation, sélection, calibration, checkpoint relu par `laya.load`). L'entraînement complet est à
-lancer sur GPU T4 (Kaggle/Colab) : le GPU local (Quadro P2000, Pascal, 4 Go) exécute le fp16 à
-1/64 de sa vitesse et ne convient pas. Objectif : retrouver ~89,6 % (v5) ; ≥ 88 % reste la cible du
-cahier des charges. **Aucun chiffre n'est affirmé avant mesure.**
+**Deux ajouts au protocole publié** (`configs/train.yaml`, valeurs neutres par défaut dans le code),
+pour corriger les faiblesses mesurées au test (`docs/qualite.md`) :
+
+| Ajout | Réglage | Faiblesse visée |
+|---|---|---|
+| Copies bruitées (`darijacare.nlu.augment`) : à chaque époque, 30 % des messages remplacés par une copie avec fautes ; environ 12 % des mots touchés, au moins un | `augment_prob: 0.3`, `augment_word_rate: 0.12` | fautes de frappe : −8,45 points de F1 |
+| Poids de la réponse « oui » au besoin d'un conseiller dans la perte | `needs_human_pos_weight: 2.0` | rappel du besoin d'un conseiller : 0,745 |
+
+Le bruit est écrit indépendamment du test de robustesse (clavier QWERTY au lieu d'AZERTY, voyelles
+retirées en arabizi, lettres arabes retirées ou doublées), pour ne pas apprendre exactement le bruit
+que mesure le test (mesuré : baisse due aux fautes de 8,45 à 3,87 points, voir
+`docs/qualite.md` §3) ; le gain sur des fautes réelles reste à confirmer sur le jeu « gold ». Ces
+valeurs sont fixées a priori, faute de temps GPU pour une recherche ; l'époque est choisie sur la
+validation et la mise en service passe par le contrôle de non-régression du registre.
+`--max-hours` (11 sur Kaggle) n'ouvre pas une époque qui finirait après le délai : la session se
+termine proprement et la suivante reprend.
+
+**Kaggle** : `uv run python tools/kaggle/make_bundle.py` crée `dist/darijacare-src.zip` (code et
+découpages train/validation sous CC BY 4.0 ; ni test, ni secrets) ; le déposer comme dataset privé,
+l'ajouter au notebook `notebooks/retrain_kaggle.ipynb` (GPU T4, Internet activé) et lancer. Le
+notebook vérifie les empreintes des découpages (et ne les reconstruit depuis le Hub qu'en cas
+d'écart) et celle du point de départ, entraîne, puis produit `darijacare-retrain-seed42.zip` à
+télécharger dans `models/retrain/seed42/`. Une session qui s'arrête au délai se reprend dans un
+second notebook qui prend la sortie du premier en entrée (`RESUME_FROM` = son `models/retrain`).
+
+### 5.1 Résultats mesurés (graine 42, données synthétiques)
+
+Entraînement sur Kaggle (GPU T4, ~96 min par époque) en deux sessions : époques 1–6, puis reprise
+de `state.pt` pour les époques 7–9. Le GPU local (Quadro P2000, 4 Go) ne convient pas au fp16.
+
+| Époque | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Intention de bout en bout (validation) | 74,4 | 83,5 | 86,6 | 87,0 | 87,4 | 88,2 | 88,4 | 89,2 | **89,4** |
+
+Époque retenue : 9. Températures ajustées sur la validation : 1,09 / 1,66 / 1,32 (choice / score /
+noul). Test officiel (1 107 messages), ouvert une seule fois pour cette évaluation, comparé à la v5 :
+
+| Métrique (test) | Ré-entraîné | v5 | Écart (points) |
+|---|---|---|---|
+| Intention de bout en bout | 89,0 (IC 95 % 87,1–90,8) | 89,6 (87,8–91,4) | −0,63 |
+| Intention, F1 macro | 88,9 | 89,5 | −0,59 |
+| Intention sachant la catégorie | 95,4 | 96,7 | −1,33 |
+| Catégorie, F1 macro | 91,5 | 90,7 | +0,81 |
+| Produit, F1 macro | 90,2 | 88,9 | +1,33 |
+| Besoin d'un conseiller, F1 macro | 88,9 | 87,5 | +1,34 |
+| Urgence, QWK | 0,870 | 0,857 | +0,013 |
+
+Par écriture (intention de bout en bout) : arabe 88,7 contre 89,7 ; arabizi 89,1 contre 88,7 ;
+mélangé 89,6 contre 90,5. Sur l'intention, l'écart n'est pas significatif : 50 messages justes
+seulement pour la v5 et 43 seulement pour le ré-entraîné (McNemar exact, p = 0,53).
+
+**Lecture** : le ré-entraînement atteint la cible du cahier des charges (≥ 88 %) et améliore le
+produit, l'urgence et le besoin d'un conseiller (effet attendu du poids 2,0), mais ne dépasse pas la
+v5 sur l'intention. Explication probable : la v5 a été entraînée sur tout le train officiel, alors
+que nous en retirons les 4 036 messages de notre validation (~10 % de données en moins). Le
+contrôle du registre (tolérance 1 point) ne signale pas de régression ; la **v5 reste néanmoins le
+modèle servi**, l'intention étant la métrique principale.
 
 ## 6. Performances d'inférence (mesurées)
 

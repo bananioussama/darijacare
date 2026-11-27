@@ -1,0 +1,353 @@
+{
+  "bootstrap_95ci": {
+    "intent_end_to_end": {
+      "estimate": 0.8897922312556459,
+      "high": 0.907859078590786,
+      "low": 0.8708220415537489
+    },
+    "intent_given_category": {
+      "estimate": 0.9535333978702807,
+      "high": 0.9656178015618855,
+      "low": 0.9396545428600208
+    }
+  },
+  "by_category": {
+    "billing_payment": {
+      "category_acc": 0.9572649572649573,
+      "category_f1_macro": 0.2445414847161572,
+      "intent_acc": 0.9145299145299145,
+      "intent_end_to_end": 0.9145299145299145,
+      "intent_f1_macro": 0.6230032419687593,
+      "intent_given_category": 0.9553571428571429,
+      "n": 117.0,
+      "needs_human_acc": 0.9316239316239316,
+      "needs_human_f1_macro": 0.9170800850460665,
+      "product_acc": 0.7350427350427351,
+      "product_f1_macro": 0.676958596958597,
+      "urgency_acc": 0.8205128205128205,
+      "urgency_f1_macro": 0.6817040825992233,
+      "urgency_qwk": 0.8635597978663672
+    },
+    "customer_care": {
+      "category_acc": 0.93,
+      "category_f1_macro": 0.1376757957068838,
+      "intent_acc": 0.92,
+      "intent_end_to_end": 0.92,
+      "intent_f1_macro": 0.4746015880948415,
+      "intent_given_category": 0.989247311827957,
+      "n": 100.0,
+      "needs_human_acc": 0.94,
+      "needs_human_f1_macro": 0.9285714285714286,
+      "product_acc": 0.93,
+      "product_f1_macro": 0.4381381381381381,
+      "urgency_acc": 0.79,
+      "urgency_f1_macro": 0.7912457912457913,
+      "urgency_qwk": 0.7797818791946308
+    },
+    "devices": {
+      "category_acc": 0.8666666666666667,
+      "category_f1_macro": 0.30952380952380953,
+      "intent_acc": 0.8444444444444444,
+      "intent_end_to_end": 0.8444444444444444,
+      "intent_f1_macro": 0.5416117216117217,
+      "intent_given_category": 0.9743589743589743,
+      "n": 45.0,
+      "needs_human_acc": 0.9555555555555556,
+      "needs_human_f1_macro": 0.7383720930232558,
+      "product_acc": 0.9555555555555556,
+      "product_f1_macro": 0.5516339869281045,
+      "urgency_acc": 0.8444444444444444,
+      "urgency_f1_macro": 0.7334713595583161,
+      "urgency_qwk": 0.8059149722735675
+    },
+    "home_internet": {
+      "category_acc": 0.9805825242718447,
+      "category_f1_macro": 0.3300653594771242,
+      "intent_acc": 0.941747572815534,
+      "intent_end_to_end": 0.941747572815534,
+      "intent_f1_macro": 0.7396476848336939,
+      "intent_given_category": 0.9603960396039604,
+      "n": 103.0,
+      "needs_human_acc": 0.9902912621359223,
+      "needs_human_f1_macro": 0.951981351981352,
+      "product_acc": 0.9320388349514563,
+      "product_f1_macro": 0.9609572263048802,
+      "urgency_acc": 0.8640776699029126,
+      "urgency_f1_macro": 0.7748291622751728,
+      "urgency_qwk": 0.8745072744212714
+    },
+    "home_line": {
+      "category_acc": 0.912621359223301,
+      "category_f1_macro": 0.19086294416243654,
+      "intent_acc": 0.8932038834951457,
+      "intent_end_to_end": 0.8932038834951457,
+      "intent_f1_macro": 0.43504554194209366,
+      "intent_given_category": 0.9787234042553191,
+      "n": 103.0,
+      "needs_human_acc": 0.9514563106796117,
+      "needs_human_f1_macro": 0.8674388674388674,
+      "product_acc": 0.8737864077669902,
+      "product_f1_macro": 0.7532205573259204,
+      "urgency_acc": 0.7766990291262136,
+      "urgency_f1_macro": 0.6803946803946803,
+      "urgency_qwk": 0.8547249647390691
+    },
+    "mobile_money": {
+      "category_acc": 0.88,
+      "category_f1_macro": 0.11702127659574468,
+      "intent_acc": 0.7333333333333333,
+      "intent_end_to_end": 0.7333333333333333,
+      "intent_f1_macro": 0.27080038982152443,
+      "intent_given_category": 0.8333333333333334,
+      "n": 75.0,
+      "needs_human_acc": 0.88,
+      "needs_human_f1_macro": 0.7508305647840532,
+      "product_acc": 0.9066666666666666,
+      "product_f1_macro": 0.23776223776223776,
+      "urgency_acc": 0.8266666666666667,
+      "urgency_f1_macro": 0.5517126148705096,
+      "urgency_qwk": 0.863481228668942
+    },
+    "network_calls": {
+      "category_acc": 0.9743589743589743,
+      "category_f1_macro": 0.329004329004329,
+      "intent_acc": 0.9401709401709402,
+      "intent_end_to_end": 0.9401709401709402,
+      "intent_f1_macro": 0.6929840274667861,
+      "intent_given_category": 0.9649122807017544,
+      "n": 117.0,
+      "needs_human_acc": 0.9914529914529915,
+      "needs_human_f1_macro": 0.9643835616438357,
+      "product_acc": 0.9829059829059829,
+      "product_f1_macro": 0.9248917748917749,
+      "urgency_acc": 0.7692307692307693,
+      "urgency_f1_macro": 0.5847912044148603,
+      "urgency_qwk": 0.8273827087636472
+    },
+    "out_of_scope": {
+      "category_acc": 0.6,
+      "category_f1_macro": 0.1875,
+      "intent_acc": 0.6,
+      "intent_end_to_end": 0.6,
+      "intent_f1_macro": 0.15,
+      "intent_given_category": 1.0,
+      "n": 15.0,
+      "needs_human_acc": 1.0,
+      "needs_human_f1_macro": 1.0,
+      "product_acc": 1.0,
+      "product_f1_macro": 1.0,
+      "urgency_acc": 0.7333333333333333,
+      "urgency_f1_macro": 0.4230769230769231,
+      "urgency_qwk": 0.0
+    },
+    "plans_subscription": {
+      "category_acc": 0.9701492537313433,
+      "category_f1_macro": 0.3282828282828283,
+      "intent_acc": 0.9328358208955224,
+      "intent_end_to_end": 0.9328358208955224,
+      "intent_f1_macro": 0.7095506986010323,
+      "intent_given_category": 0.9615384615384616,
+      "n": 134.0,
+      "needs_human_acc": 0.9626865671641791,
+      "needs_human_f1_macro": 0.7629996462681288,
+      "product_acc": 0.8283582089552238,
+      "product_f1_macro": 0.9171708683473391,
+      "urgency_acc": 0.9253731343283582,
+      "urgency_f1_macro": 0.8476343303171231,
+      "urgency_qwk": 0.8492297039986152
+    },
+    "prepaid_credit": {
+      "category_acc": 0.958904109589041,
+      "category_f1_macro": 0.24475524475524477,
+      "intent_acc": 0.9041095890410958,
+      "intent_end_to_end": 0.9041095890410958,
+      "intent_f1_macro": 0.5775337529647875,
+      "intent_given_category": 0.9428571428571428,
+      "n": 73.0,
+      "needs_human_acc": 0.9863013698630136,
+      "needs_human_f1_macro": 0.9508417508417508,
+      "product_acc": 1.0,
+      "product_f1_macro": 1.0,
+      "urgency_acc": 0.8767123287671232,
+      "urgency_f1_macro": 0.7373840745623164,
+      "urgency_qwk": 0.936045945682858
+    },
+    "sim_line": {
+      "category_acc": 0.9083333333333333,
+      "category_f1_macro": 0.1586608442503639,
+      "intent_acc": 0.825,
+      "intent_end_to_end": 0.825,
+      "intent_f1_macro": 0.40605446593799666,
+      "intent_given_category": 0.908256880733945,
+      "n": 120.0,
+      "needs_human_acc": 0.9166666666666666,
+      "needs_human_f1_macro": 0.8436685773840542,
+      "product_acc": 0.9333333333333333,
+      "product_f1_macro": 0.6994047619047619,
+      "urgency_acc": 0.7583333333333333,
+      "urgency_f1_macro": 0.745111363502872,
+      "urgency_qwk": 0.863481228668942
+    },
+    "usage_mobile_data": {
+      "category_acc": 0.9142857142857143,
+      "category_f1_macro": 0.191044776119403,
+      "intent_acc": 0.9047619047619048,
+      "intent_end_to_end": 0.9047619047619048,
+      "intent_f1_macro": 0.507149172666414,
+      "intent_given_category": 0.9895833333333334,
+      "n": 105.0,
+      "needs_human_acc": 0.9523809523809523,
+      "needs_human_f1_macro": 0.760164458656921,
+      "product_acc": 0.9523809523809523,
+      "product_f1_macro": 0.9565750915750916,
+      "urgency_acc": 0.8380952380952381,
+      "urgency_f1_macro": 0.6171122994652407,
+      "urgency_qwk": 0.8702101359703337
+    }
+  },
+  "by_script": {
+    "arabic": {
+      "category_acc": 0.9341216216216216,
+      "category_f1_macro": 0.9226941523236509,
+      "intent_acc": 0.8868243243243243,
+      "intent_end_to_end": 0.8868243243243243,
+      "intent_f1_macro": 0.887388548041799,
+      "intent_given_category": 0.9493670886075949,
+      "n": 592.0,
+      "needs_human_acc": 0.9543918918918919,
+      "needs_human_f1_macro": 0.9086122021920722,
+      "product_acc": 0.902027027027027,
+      "product_f1_macro": 0.8761340226364754,
+      "urgency_acc": 0.8057432432432432,
+      "urgency_f1_macro": 0.7167053712552068,
+      "urgency_qwk": 0.8719254107884976
+    },
+    "arabizi": {
+      "category_acc": 0.9283276450511946,
+      "category_f1_macro": 0.8815463627821818,
+      "intent_acc": 0.8907849829351536,
+      "intent_end_to_end": 0.8907849829351536,
+      "intent_f1_macro": 0.8826810966810967,
+      "intent_given_category": 0.9595588235294118,
+      "n": 293.0,
+      "needs_human_acc": 0.9453924914675768,
+      "needs_human_f1_macro": 0.8420485175202157,
+      "product_acc": 0.8805460750853242,
+      "product_f1_macro": 0.8780452974813545,
+      "urgency_acc": 0.8498293515358362,
+      "urgency_f1_macro": 0.727926148913568,
+      "urgency_qwk": 0.886761888316024
+    },
+    "mixed": {
+      "category_acc": 0.9369369369369369,
+      "category_f1_macro": 0.9286418188857214,
+      "intent_acc": 0.8963963963963963,
+      "intent_end_to_end": 0.8963963963963963,
+      "intent_f1_macro": 0.893968253968254,
+      "intent_given_category": 0.9567307692307693,
+      "n": 222.0,
+      "needs_human_acc": 0.954954954954955,
+      "needs_human_f1_macro": 0.8685145700071073,
+      "product_acc": 0.9459459459459459,
+      "product_f1_macro": 0.9715007137932038,
+      "urgency_acc": 0.8378378378378378,
+      "urgency_f1_macro": 0.6920787545787547,
+      "urgency_qwk": 0.8396002047144535
+    }
+  },
+  "intent_by_script": {
+    "arabic": 0.8868243243243243,
+    "arabizi": 0.8907849829351536,
+    "mixed": 0.8963963963963963
+  },
+  "n": 1107,
+  "overall": {
+    "category_acc": 0.9331526648599819,
+    "category_f1_macro": 0.9154251245717294,
+    "intent_acc": 0.8897922312556459,
+    "intent_end_to_end": 0.8897922312556459,
+    "intent_f1_macro": 0.8889211050212007,
+    "intent_given_category": 0.9535333978702807,
+    "intent_with_gold_category": 0.9467028003613369,
+    "needs_human_acc": 0.952122854561879,
+    "needs_human_f1_macro": 0.88857531910368,
+    "product_acc": 0.9051490514905149,
+    "product_f1_macro": 0.9019925361772185,
+    "urgency_acc": 0.8238482384823849,
+    "urgency_f1_macro": 0.7214987565130746,
+    "urgency_qwk": 0.8702508730381728
+  },
+  "published_comparison": [
+    {
+      "mesuré (%)": 89.0,
+      "métrique": "Intention de bout en bout",
+      "ok": true,
+      "publié (%)": 89.6,
+      "écart (pts)": -0.6
+    },
+    {
+      "mesuré (%)": 93.3,
+      "métrique": "Catégorie",
+      "ok": true,
+      "publié (%)": 92.7,
+      "écart (pts)": 0.6
+    },
+    {
+      "mesuré (%)": 95.4,
+      "métrique": "Intention sachant la catégorie (catégorie prédite juste)",
+      "ok": true,
+      "publié (%)": 95.9,
+      "écart (pts)": -0.5
+    },
+    {
+      "mesuré (%)": 94.7,
+      "métrique": "Intention avec la vraie catégorie (passe 2 forcée)",
+      "ok": true,
+      "publié (%)": 95.9,
+      "écart (pts)": -1.2
+    },
+    {
+      "mesuré (%)": 90.5,
+      "métrique": "Produit",
+      "ok": false,
+      "publié (%)": 89.1,
+      "écart (pts)": 1.4
+    },
+    {
+      "mesuré (%)": 82.4,
+      "métrique": "Urgence (niveau exact)",
+      "ok": false,
+      "publié (%)": 80.8,
+      "écart (pts)": 1.6
+    },
+    {
+      "mesuré (%)": 95.2,
+      "métrique": "needs_human",
+      "ok": true,
+      "publié (%)": 94.7,
+      "écart (pts)": 0.5
+    },
+    {
+      "mesuré (%)": 88.7,
+      "métrique": "Intention — arabic",
+      "ok": true,
+      "publié (%)": 89.7,
+      "écart (pts)": -1.0
+    },
+    {
+      "mesuré (%)": 89.1,
+      "métrique": "Intention — arabizi",
+      "ok": true,
+      "publié (%)": 88.7,
+      "écart (pts)": 0.4
+    },
+    {
+      "mesuré (%)": 89.6,
+      "métrique": "Intention — mixed",
+      "ok": true,
+      "publié (%)": 90.5,
+      "écart (pts)": -0.9
+    }
+  ],
+  "reproduced": false
+}

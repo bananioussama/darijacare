@@ -5,6 +5,7 @@ import { api, ApiError, streamChat } from "../api/client";
 import type { MessagePage, Script, SessionOut } from "../api/types";
 import AnalysisPanel, { type Analysis } from "../components/AnalysisPanel";
 import Composer from "../components/Composer";
+import { Icon } from "../components/Icons";
 import {
   AssistantBubble,
   ClientBubble,
@@ -83,7 +84,8 @@ export default function ChatPage() {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
+    // Without messages, keep the page at the top (title and examples in view).
+    if (turns.length > 0) endRef.current?.scrollIntoView({ block: "end" });
   }, [turns]);
 
   const patch = useCallback(
@@ -200,12 +202,19 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 xl:flex-row">
+    <div className="flex flex-col gap-6 xl:flex-row">
       <section className="flex min-w-0 flex-1 flex-col" aria-labelledby="titre-chat">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <h1 id="titre-chat" className="titre-page">
-            Assistant clientèle
-          </h1>
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="surtitre">Espace client</p>
+            <h1 id="titre-chat" className="titre-page mt-1">
+              Assistant clientèle
+            </h1>
+            <p className="sous-titre">
+              Réponses automatiques appuyées sur des fiches fictives. Écrivez en arabe, en arabizi
+              ou en darija mêlée de français.
+            </p>
+          </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -214,44 +223,63 @@ export default function ChatPage() {
               aria-controls="analyse-nlu"
               onClick={() => setShowPanel((shown) => !shown)}
             >
+              <Icon name="panel" className="size-4" />
               {showPanel ? "Masquer l'analyse" : "Afficher l'analyse"}
             </button>
             <button type="button" className="bouton-secondaire" onClick={() => void newSession()}>
+              <Icon name="refresh" className="size-4" />
               Nouvelle session
             </button>
           </div>
         </header>
-        <p className="mt-1 text-sm text-texte-2">
-          Réponses automatiques appuyées sur des fiches fictives. Écrivez en arabe, en arabizi ou en
-          darija mêlée de français.
-        </p>
         {notice && (
-          <p role="status" className="mt-2 text-sm text-[#14532D]">
+          <p
+            role="status"
+            className="mt-4 self-start rounded-full bg-[#ECFDF3] px-3 py-1 text-sm font-medium text-[#14532D] ring-1 ring-[#14532D]/15"
+          >
             {notice}
           </p>
         )}
 
-        <div className="mt-4 min-h-64 flex-1 space-y-4" aria-live="polite">
+        <div className="mt-6 min-h-64 flex-1 space-y-5" aria-live="polite">
           {turns.length === 0 && (
-            <div className="carte p-5">
-              <h2 className="font-semibold text-profond">Essayez un exemple</h2>
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {EXAMPLES.map((example) => (
-                  <li key={example.text}>
-                    <button
-                      type="button"
-                      className="bouton-secondaire font-normal"
-                      disabled={busy}
-                      onClick={() => void send(example.text)}
-                    >
-                      <span dir="auto">{example.text}</span>
-                      <span className="text-xs text-texte-2">
-                        ({SCRIPT_LABELS[example.script]})
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <div className="carte apparition overflow-hidden">
+              <div className="bg-linear-to-br from-lavande via-white to-white px-6 pt-7 pb-5 sm:px-8">
+                <span className="grid size-12 place-items-center rounded-2xl bg-white text-vif shadow-sm ring-1 ring-bord">
+                  <Icon name="sparkle" className="size-6" />
+                </span>
+                <h2 className="mt-4 text-xl font-bold tracking-tight text-texte">
+                  Comment pouvons-nous vous aider ?
+                </h2>
+                <p className="mt-1 text-sm text-texte-2">
+                  Recharge, facture, connexion, carte SIM… Décrivez votre demande dans l'écriture de
+                  votre choix.
+                </p>
+              </div>
+              <div className="px-6 pb-6 sm:px-8">
+                <h3 className="text-xs font-semibold tracking-[0.14em] text-texte-2 uppercase">
+                  Essayez un exemple
+                </h3>
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                  {EXAMPLES.map((example) => (
+                    <li key={example.text}>
+                      <button
+                        type="button"
+                        className="carte-interactive flex h-full w-full flex-col items-start gap-2 p-4 text-start shadow-none disabled:cursor-not-allowed disabled:opacity-55"
+                        disabled={busy}
+                        onClick={() => void send(example.text)}
+                      >
+                        <span className="rounded-full bg-lavande px-2.5 py-0.5 text-xs font-semibold text-profond">
+                          {SCRIPT_LABELS[example.script]}
+                        </span>
+                        <span dir="auto" className="w-full text-sm leading-relaxed text-texte">
+                          {example.text}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           )}
           {turns.map((turn) =>
@@ -262,33 +290,44 @@ export default function ChatPage() {
             ),
           )}
           {/* Marge de défilement : la zone de saisie collée en bas ne masque pas la fin. */}
-          <div ref={endRef} className="scroll-mb-52" />
+          <div ref={endRef} className="scroll-mb-60" />
         </div>
 
-        <div className="sticky bottom-0 mt-4 space-y-3 border-t border-lavande bg-gris pt-3 pb-1">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="bouton-secondaire"
-              disabled={busy}
-              onClick={() => void send(ADVISOR_REQUEST[lastScript], true)}
-            >
-              Parler à un conseiller
-            </button>
+        <div className="sticky bottom-0 mt-6 bg-linear-to-t from-gris from-70% to-transparent pt-6 pb-3">
+          <div className="carte p-3 sm:p-4">
+            <Composer disabled={busy} onSend={(text) => void send(text)} />
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-2 border-t border-bord pt-3">
+              <p className="hidden text-xs text-texte-2 sm:block">
+                Besoin d'une personne ? Un conseiller reprend votre demande.
+              </p>
+              <button
+                type="button"
+                className="bouton-secondaire"
+                disabled={busy}
+                onClick={() => void send(ADVISOR_REQUEST[lastScript], true)}
+              >
+                <Icon name="headset" className="size-4" />
+                Parler à un conseiller
+              </button>
+            </div>
           </div>
-          <Composer disabled={busy} onSend={(text) => void send(text)} />
         </div>
       </section>
 
       {showPanel && (
         <aside
           id="analyse-nlu"
-          className="carte h-fit w-full shrink-0 p-4 xl:sticky xl:top-6 xl:w-80"
+          className="carte h-fit w-full shrink-0 p-5 xl:sticky xl:top-9 xl:w-80"
           aria-labelledby="titre-analyse"
         >
-          <h2 id="titre-analyse" className="mb-3 text-lg font-bold text-profond">
-            Analyse NLU
-          </h2>
+          <div className="mb-4 flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-lg bg-lavande text-vif">
+              <Icon name="sparkle" className="size-4" />
+            </span>
+            <h2 id="titre-analyse" className="text-base font-semibold text-texte">
+              Analyse NLU
+            </h2>
+          </div>
           <AnalysisPanel analysis={analysis} />
         </aside>
       )}

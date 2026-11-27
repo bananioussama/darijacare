@@ -76,10 +76,10 @@ non autorisées sont simplement masquées ou redirigées vers la connexion.
 
 | Point | Choix |
 |---|---|
-| Palette (Tableau 30) | violet nuit (barre latérale), violet profond (titres, bouton principal), violet vif (éléments interactifs, focus), lavande, gris clair, texte `#1E1530`. Les couleurs d'inwi sont une inspiration ; **pas de logo**. |
+| Palette (Tableau 30) | violet nuit `#1B0B33` → `#2B1452` (barre latérale en dégradé), violet profond `#4B1486` et violet vif `#7B2CBF` (bouton principal en dégradé, éléments interactifs, focus), lavande `#EDE5FB`, fond `#F6F4FA`, bordures `#E6E0EF`, texte `#1E1530`. Les couleurs d'inwi sont une inspiration ; **pas de logo** : la marque DarijaCare est une bulle de dialogue sur un carré dégradé (`components/Icons.tsx`). |
 | Contrastes (WCAG 2.2 AA, calculés) | texte sur fond : 13,4 à 17,7:1 ; blanc sur violet vif : 7,1:1 ; texte secondaire : 6,8:1 ; pastilles d'état : 6,9 à 8,1:1. Le violet lumineux (2,9:1 sur blanc) ne sert que sur fond sombre (6,1:1). |
 | Polices | Inter et Noto Sans Arabic, hébergées localement (paquets `@fontsource`, aucun appel externe) |
-| Composants | cartes arrondies à 16 px, boutons à 12 px, cibles tactiles d'au moins 44 px, focus visible |
+| Composants | cartes arrondies à 18 px avec bordure fine et ombre douce, boutons à 12 px, icônes au trait (SVG en ligne, masquées aux lecteurs d'écran : le texte voisin porte le sens), navigation groupée (Client, Personnel, À propos), pages de connexion et d'inscription avec panneau de marque, cibles tactiles d'au moins 44 px, focus visible ; apparition douce des blocs, désactivée par « mouvement réduit » |
 | Mise en page | mobile d'abord ; points de rupture à 640, 1024 et 1280 px ; chat plein écran et menu repliable sur mobile |
 | Accessibilité | lien d'évitement, étiquettes et rôles ARIA, zone `aria-live` pour la réponse, fenêtre de fiche fermée par Échap avec gestion du focus, « mouvement réduit » respecté |
 | États | jamais signalés par la seule couleur : chaque pastille porte son libellé |
