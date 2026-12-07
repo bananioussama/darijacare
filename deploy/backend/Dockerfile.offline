@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1.7
+# Reconstruction SANS INTERNET de l'image du backend (connexion trop lente pour télécharger
+# torch & co, environ 7 h à 17 Ko/s). Repart d'une image déjà construite avec le même uv.lock
+# (son /opt/venv contient toutes les dépendances) et n'y remet que le code, la configuration,
+# la base de connaissances et les rapports. « uv sync --offline » échoue si uv.lock a changé
+# depuis : il faut alors la construction normale (deploy/backend/Dockerfile).
+#
+#   docker tag darijacare-backend:local darijacare-backend:base   # une fois, image complète
+#   docker compose -f docker-compose.yml -f docker-compose.offline.yml build backend
+#   docker compose -f docker-compose.yml -f docker-compose.offline.yml up -d
+ARG BASE_IMAGE=darijacare-backend:base
+FROM ${BASE_IMAGE}
+
+USER root
+COPY pyproject.toml uv.lock README.md ./
+COPY src ./src
+COPY configs ./configs
+COPY kb ./kb
+COPY migrations ./migrations
+COPY alembic.ini ./
+COPY reports ./reports
+# Le paquet darijacare est installé en mode éditable (il pointe sur /app/src) : copier le code
+# suffit. On vérifie seulement que les dépendances installées correspondent toujours à uv.lock.
+RUN uv sync --locked --offline --no-dev --no-install-project --inexact --check \
+        --extra nlu --extra rag --extra api --extra cpu \
+    && python -c "import darijacare.rag.catalogue as m; assert m.__file__.startswith('/app/src')"
+USER darijacare

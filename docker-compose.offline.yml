@@ -1,0 +1,13 @@
+# Surcharge « hors ligne » : le backend (et le worker) sont reconstruits à partir d'une image
+# complète déjà présente, sans télécharger de dépendances (deploy/backend/Dockerfile.offline).
+#   docker compose -f docker-compose.yml -f docker-compose.offline.yml build backend
+#   docker compose -f docker-compose.yml -f docker-compose.offline.yml up -d
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/backend/Dockerfile.offline
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/backend/Dockerfile.offline

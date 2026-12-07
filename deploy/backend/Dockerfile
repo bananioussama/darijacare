@@ -16,6 +16,12 @@ ENV PYTHONUTF8=1 \
     TRANSFORMERS_OFFLINE=1 \
     PATH="/opt/venv/bin:$PATH"
 
+# Connexion lente : un paquet de 168 Mo (torch) dépassait le délai par défaut de uv et faisait
+# échouer « uv sync ». Délai long, nouvelles tentatives, moins de téléchargements en parallèle.
+ENV UV_HTTP_TIMEOUT=600 \
+    UV_HTTP_RETRIES=8 \
+    UV_CONCURRENT_DOWNLOADS=4
+
 WORKDIR /app
 
 # 1. Dépendances seules (couche réutilisée tant que uv.lock ne change pas).
