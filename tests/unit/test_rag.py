@@ -46,13 +46,23 @@ def test_kb_covers_taxonomy_and_is_valid(fiches: dict[str, Fiche]) -> None:
     tax_path = REPO_ROOT / "data" / "raw" / "telecom_taxonomy.json"
     if not tax_path.exists():
         pytest.skip("data/raw absent")
-    assert validate_kb(fiches, load_taxonomy(tax_path)) == []
-    assert len(fiches) == 75
+    from darijacare.data.offres import load_extended_taxonomy
+
+    assert validate_kb(fiches, load_taxonomy(tax_path)) == [
+        f"{i} : intention absente de la taxonomie"
+        for i in sorted(i for i, f in fiches.items() if f.category == "offres_points_pass")
+    ]
+    assert validate_kb(fiches, load_extended_taxonomy()) == []
+    assert len(fiches) == 75 + 27
 
 
 def test_every_fiche_is_marked_fictional(fiches: dict[str, Fiche]) -> None:
     for path in KB_DIR.glob("*/*.md"):
         text = path.read_text(encoding="utf-8")
+        if path.parent.name == "offres_points_pass":  # fiches « catalogue » (jeu inwi)
+            assert "status: catalogue" in text and "Fiche catalogue" in text
+            assert "بطاقة الكاطالوك" in text and "Bita9a catalogue" in text
+            continue
         assert "status: fictif" in text and "Fiche fictive" in text and "بطاقة خيالية" in text
         assert "Bita9a khayaliya" in text
 
@@ -143,7 +153,7 @@ def retriever(fiches: dict[str, Fiche]) -> Retriever:
     client = QdrantClient(":memory:")
     emb = FakeEmbedder()
     stats = index_chunks(client, "kb", chunk_fiches(fiches), emb)
-    n = 75 * len(LANGS) * len(SECTION_KEYS)  # 1125: 75 fiches x 3 parts x 5 sections
+    n = 102 * len(LANGS) * len(SECTION_KEYS)  # 1530: (75 + 27) fiches x 3 parts x 5 sections
     assert stats == {"upserted": n, "deleted": 0, "total": n}
     cfg = {
         "top_k": 10,
@@ -158,7 +168,7 @@ def retriever(fiches: dict[str, Fiche]) -> Retriever:
 
 def test_chunks_one_per_section_and_language(fiches: dict[str, Fiche]) -> None:
     chunks = chunk_fiches(fiches)
-    assert len(chunks) == 75 * len(LANGS) * len(SECTION_KEYS)
+    assert len(chunks) == 102 * len(LANGS) * len(SECTION_KEYS)
     assert len({c.point_id for c in chunks}) == len(chunks)
     assert {c.lang for c in chunks} == set(LANGS)
 

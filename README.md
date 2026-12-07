@@ -17,6 +17,9 @@ sur des données synthétiques.
 > - **Phase 6** (qualité, sécurité, livraison — [docs/qualite.md](docs/qualite.md),
 >   [docs/securite.md](docs/securite.md), [docs/deploiement.md](docs/deploiement.md)) : faite,
 >   en attente de validation ;
+> - **nouveau domaine « Offres, Points, Récompenses et Pass »** (27 intentions, 27 fiches
+>   « catalogue » remplies depuis `catalogue.json`) : deux modèles entraînés, disponibles mais non
+>   servis, la v5 reste en service ([docs/offres.md](docs/offres.md)) ;
 > - en attente côté équipe : le ré-entraînement complet sur GPU T4, la relecture des 75 fiches
 >   (fictives, en français, darija et arabizi) et la rédaction du jeu gold
 >   ([docs/gold.md](docs/gold.md)).

@@ -78,6 +78,16 @@ class RetrainConfig:
     """Loss weight of the « needs a human » question when the answer is yes."""
     max_hours: float | None = None
     """Time budget: no epoch starts if it would end after it (Kaggle sessions stop at 12 h)."""
+    data_dir: str | None = None
+    """Folder holding ``train.jsonl`` / ``val.jsonl`` (relative to the repo).
+
+    ``None``: ``data/processed``."""
+    taxonomy: str | None = None
+    """Taxonomy file (relative to the repo); ``None``: data/raw/telecom_taxonomy.json."""
+    selection: str = "overall"
+    """Best-epoch criterion: ``overall`` (intent end to end on the whole validation) or
+    ``domain_mean`` (mean over the validation's ``domain`` column, so that a new domain
+    cannot hide forgetting on the old one, or the reverse)."""
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> RetrainConfig:
@@ -180,9 +190,11 @@ def train_one_seed(
     random.seed(seed)
     torch.manual_seed(seed)
 
-    taxonomy = json.loads((paths.raw / "telecom_taxonomy.json").read_text(encoding="utf-8"))
-    train_df = read_jsonl(paths.processed / "train.jsonl")
-    val_df = read_jsonl(paths.processed / "val.jsonl")
+    tax_path = paths.root / cfg.taxonomy if cfg.taxonomy else paths.raw / "telecom_taxonomy.json"
+    data_dir = paths.root / cfg.data_dir if cfg.data_dir else paths.processed
+    taxonomy = json.loads(tax_path.read_text(encoding="utf-8"))
+    train_df = read_jsonl(data_dir / "train.jsonl")
+    val_df = read_jsonl(data_dir / "val.jsonl")
     if cfg.max_train_rows:
         train_df = train_df.sample(cfg.max_train_rows, random_state=seed).reset_index(drop=True)
     if cfg.max_val_rows:
@@ -368,7 +380,7 @@ def train_one_seed(
         save_checkpoint(
             model, tok, dict(ckpt_cfg, max_len=max_len, head_max_len=head_max_len), str(ep_dir)
         )
-        shutil.copyfile(paths.raw / "telecom_taxonomy.json", ep_dir / "telecom_taxonomy.json")
+        shutil.copyfile(tax_path, ep_dir / "telecom_taxonomy.json")
         service = LayaTelecomModel(ep_dir, device=str(device))
         preds = service.predict_batch(val_df["text"].tolist(), batch_size=cfg.val_batch_size)
         import pandas as pd
@@ -377,12 +389,21 @@ def train_one_seed(
             {"category": [p.category for p in preds], "intent": [p.intent for p in preds]}
         )
         score = intent_end_to_end(val_df[["category", "intent"]], pred_df)
+        by_domain: dict[str, float] = {}
+        if "domain" in val_df.columns:
+            for dom, idx in val_df.groupby("domain").groups.items():
+                by_domain[str(dom)] = intent_end_to_end(
+                    val_df.loc[idx, ["category", "intent"]], pred_df.loc[idx]
+                )
+        if cfg.selection == "domain_mean" and by_domain:
+            score = sum(by_domain.values()) / len(by_domain)
         del service
         record = {
             "epoch": epoch + 1,
             "noisy_messages": n_noisy,
             "train_loss": total / max(1, n_steps),
             "val_intent_end_to_end": score,
+            "val_by_domain": by_domain,
             "minutes": (time.time() - t0) / 60,
         }
         history.append(record)
@@ -423,7 +444,7 @@ def train_one_seed(
         "seed": seed,
     }
     save_checkpoint(best_model, best_tok, best_cfg, str(out / "best"))
-    shutil.copyfile(paths.raw / "telecom_taxonomy.json", out / "best" / "telecom_taxonomy.json")
+    shutil.copyfile(tax_path, out / "best" / "telecom_taxonomy.json")
     summary = {
         "seed": seed,
         "best": best,
@@ -442,6 +463,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", type=int, nargs="*", default=None)
     parser.add_argument("--out", default="models/retrain")
     parser.add_argument("--device", default=None)
+    parser.add_argument(
+        "--section",
+        default="retrain",
+        help="Section de configs/train.yaml, appliquée par-dessus « retrain » (ex. retrain_offres)",
+    )
     parser.add_argument(
         "--smoke",
         action="store_true",
@@ -470,7 +496,10 @@ def main(argv: list[str] | None = None) -> int:
 
     paths = get_paths()
     tcfg = load_yaml(paths.configs / "train.yaml")
-    cfg = RetrainConfig.from_mapping(tcfg["retrain"])
+    section = dict(tcfg["retrain"])
+    if args.section != "retrain":
+        section.update(tcfg[args.section])
+    cfg = RetrainConfig.from_mapping(section)
     if args.smoke:
         cfg.epochs, cfg.max_train_rows, cfg.max_val_rows, cfg.seeds = 1, 64, 32, (cfg.seeds[0],)
     for name in ("micro_batch", "grad_accum", "epochs", "max_hours"):

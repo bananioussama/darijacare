@@ -22,6 +22,7 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from darijacare.decision.policy import Action, Decision
+from darijacare.rag.catalogue import Catalogue
 from darijacare.rag.kb import Fiche
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
@@ -47,6 +48,7 @@ def fiche_view(f: Fiche, lang: str) -> dict[str, Any]:
         "objet": f.sections[lang]["objet"],
         "etapes": list(f.sections[lang]["etapes"]),
         "escalade": f.sections[lang]["escalade"],
+        "status": f.status,
     }
 
 
@@ -59,9 +61,14 @@ class Responder:
     """Choose and fill the template for a decision."""
 
     def __init__(
-        self, fiches: Mapping[str, Fiche], max_chars: int = 500, template_dir: Path = TEMPLATE_DIR
+        self,
+        fiches: Mapping[str, Fiche],
+        max_chars: int = 500,
+        template_dir: Path = TEMPLATE_DIR,
+        catalogue: Catalogue | None = None,
     ) -> None:
         self.fiches = dict(fiches)
+        self.catalogue = catalogue or Catalogue()
         self.max_chars = max_chars
         self.env = Environment(
             loader=FileSystemLoader(str(template_dir)),
@@ -135,6 +142,14 @@ class Responder:
         if target is None or target not in self.fiches:
             return RenderedReply(self._render(script, "no_source"), "no_source", [])
         fiche = fiche_view(self.fiches[target], lang)
+        if fiche["status"] == "catalogue":
+            # Dataset answer, filled from catalogue.json (never an invented value).
+            filled = self.catalogue.fill(fiche["etapes"], lang)
+            return RenderedReply(
+                self._render(script, "answer_catalogue", fiche=fiche, lines=filled.lines),
+                "answer_catalogue",
+                [source(fiche)],
+            )
         return RenderedReply(
             self._render(script, self.answer_template(script, target), fiche=fiche),
             "answer",

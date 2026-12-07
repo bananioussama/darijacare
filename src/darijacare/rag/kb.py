@@ -11,6 +11,12 @@ steps, conditions, limits, escalation):
   written by hand for customers who write in Arabizi (not transliterated
   automatically). Validation checks that it mirrors the Arabic-script part.
 
+Fiches with ``status: catalogue`` (category ``offres_points_pass``) come from the inwi
+« Offres, Points, Récompenses et Pass » dataset: their steps are the dataset's answer in each
+script, with ``{VARIABLES}`` filled from ``catalogue.json`` at reply time
+(:mod:`darijacare.rag.catalogue`). They are not fictional and not hand-mirrored, so the
+word-count and Arabizi-mirror rules do not apply to them (the other checks do).
+
 The Markdown files are the source of truth (they are what the team reviews).
 :func:`render_fiche` / :func:`parse_fiche` round-trip, and
 :func:`generate_from_source` builds the initial files from ``kb/_source/*.yaml``
@@ -79,6 +85,18 @@ NOTICES = {
 }
 
 
+NOTICES_CATALOGUE = {
+    "fr": "> ℹ️ **Fiche catalogue** : réponses du jeu inwi « Offres, Points, Récompenses et Pass ». "
+    "Les valeurs entre accolades sont remplies depuis catalogue.json ; une valeur absente n'est "
+    "jamais inventée.",
+    "ar": "> ℹ️ **بطاقة الكاطالوك**: الأجوبة ديال الداتا ديال inwi. القيم اللي بين الأقواس كتعمر "
+    "من catalogue.json، وإلا ما كانتش ما كنخترعوهاش.",
+    "arabizi": "> ℹ️ **Bita9a catalogue**: les reponses dyal dataset inwi. Les valeurs li bin "
+    "l2a9was kat3mer men catalogue.json, w ila ma kantch ma kankhtar3ouhach.",
+}
+STATUSES = ("fictif", "catalogue")
+
+
 @dataclass
 class Fiche:
     """One knowledge-base fiche."""
@@ -121,7 +139,8 @@ def render_fiche(f: Fiche) -> str:
     }
     out = ["---", yaml.safe_dump(front, allow_unicode=True, sort_keys=False).strip(), "---", ""]
     for lang in LANGS:
-        out += [f"# {LANG_TITLES[lang]} — {f.titles[lang]}", "", NOTICES[lang], ""]
+        notice = (NOTICES_CATALOGUE if f.status == "catalogue" else NOTICES)[lang]
+        out += [f"# {LANG_TITLES[lang]} — {f.titles[lang]}", "", notice, ""]
         for key in SECTION_KEYS:
             out += [f"## {HEADINGS[lang][key]}", ""]
             value = f.sections[lang][key]
@@ -234,8 +253,8 @@ def validate_kb(
     for intent, f in sorted(fiches.items()):
         if intent in i2c and f.category != i2c[intent]:
             problems.append(f"{intent} : catégorie {f.category} ≠ {i2c[intent]}")
-        if f.status != "fictif":
-            problems.append(f"{intent} : statut {f.status!r} (attendu « fictif »)")
+        if f.status not in STATUSES:
+            problems.append(f"{intent} : statut {f.status!r} (attendu {' ou '.join(STATUSES)})")
         for lang in LANGS:
             if not f.titles.get(lang):
                 problems.append(f"{intent} [{lang}] : titre manquant")
@@ -251,6 +270,11 @@ def validate_kb(
         def complete(langs: tuple[str, ...], fiche: Fiche = f) -> bool:
             return all(fiche.sections.get(lg, {}).get(k) for lg in langs for k in SECTION_KEYS)
 
+        if f.status == "catalogue":
+            body = " ".join([f.titles.get("arabizi", ""), f.text("arabizi", "etapes")])
+            if complete(("arabizi",)) and ARABIC_LETTER_RE.search(body):
+                problems.append(f"{intent} [arabizi] : lettres arabes dans la version arabizi")
+            continue
         if complete(REQUIRED_LANGS):
             n = sum(f.word_count(lg) for lg in REQUIRED_LANGS)
             if not min_words <= n <= max_words:
@@ -283,7 +307,7 @@ def fiche_from_source(intent: str, category: str, src: dict[str, Any], version: 
         intent,
         category,
         version,
-        "fictif",
+        str(src.get("status", "fictif")),
         {lang: src[f"title_{lang}"] for lang in LANGS},
         sections,
     )

@@ -1,0 +1,156 @@
+# Domaine « Offres, Points, Récompenses et Pass » (jeu inwi, 3 écritures : darija / arabizi / fr).
+# Conversion vers le format des lignes DarijaCare, découpage et mélange avec les anciennes données :
+#   python -m darijacare.data.offres
+# Sorties dans data/domains/offres_points_pass/ (hors git, comme data/).
+
+seed: 42
+
+source:
+  # Dossier du jeu (generate.py, catalogue.json, output/). Surchargeable par DARIJACARE_OFFRES_DIR.
+  dir: ../../dataset_inwi_offres_points_pass/dataset_inwi_offres_points_pass
+  train: output/qa_train.jsonl        # format question / réponse : c'est celui d'un classifieur
+  test: output/qa_test.jsonl          # test fourni : gardé tel quel, jamais vu à l'entraînement
+  catalogue: catalogue.json           # variables {…} : servies par le RAG, pas apprises
+
+out_dir: data/domains/offres_points_pass
+
+category: offres_points_pass
+category_description: >-
+  inwi passes, offers, loyalty points and rewards: buying, pricing or comparing passes and offers,
+  remaining pass balance, earning, checking or redeeming points, rewards and referral.
+
+# Écriture du jeu -> colonne `script` de DarijaCare (détection automatique pour fr : souvent
+# « mixed », comme la darija mêlée de français ; la colonne `ecriture` garde la valeur d'origine).
+script_map: {darija: arabic, arabizi: arabizi}
+
+split:
+  # Découpage par question de base (les 5 variantes d'une question restent ensemble), comme le jeu.
+  # Validation : 1 question de base par intention (sert au choix de l'époque).
+  val_bases_per_intent: 1
+  # Test complémentaire pour les intentions absentes du test fourni ; une question de base par
+  # écriture pour les intentions à données personnelles (contrôle « sans chiffre inventé »).
+  complement_bases_per_intent: 1
+  complement_bases_per_script_if_personal: true
+
+mix:
+  new_share: 0.70           # part des nouvelles lignes dans l'entraînement
+  old_stratify: intent      # anciennes lignes réparties à parts égales entre les 75 intentions
+  old_val: all              # validation : toute l'ancienne validation + la nouvelle
+
+# Étiquettes annexes (produit, urgence, besoin d'un conseiller) que le jeu ne fournit pas.
+# Alignées sur la valeur majoritaire de l'intention ancienne équivalente dans train.jsonl
+# (ex. pass -> data_pass_buy : prepaid_mobile, urgence 0, needs_human 1,8 %), corrigées
+# quand l'intention nouvelle est plus précise. Aucune ligne n'exige un conseiller : les réponses
+# du jeu renvoient vers l'application, le code USSD ou le service client.
+intents:
+  # --- pass
+  acheter_pass_internet: {sous_domaine: pass, equivalent: data_pass_buy, product: prepaid_mobile, urgency: 0,
+    description: "Buy or activate an internet pass: how to buy it with the USSD code or the app."}
+  prix_pass: {sous_domaine: pass, equivalent: data_pass_buy, product: prepaid_mobile, urgency: 0,
+    description: "Prices, volumes and validity of the available internet passes."}
+  pass_non_active: {sous_domaine: pass, equivalent: data_not_working, product: prepaid_mobile, urgency: 2,
+    description: "A pass was bought but it is not active or internet does not work with it."}
+  pass_reseaux_sociaux: {sous_domaine: pass, equivalent: data_pass_buy, product: prepaid_mobile, urgency: 0,
+    description: "Social media pass (WhatsApp, Facebook, TikTok...): price, apps covered, how to buy it."}
+  pass_roaming: {sous_domaine: pass, equivalent: roaming, product: prepaid_mobile, urgency: 0,
+    description: "Pass to use internet or calls abroad (roaming pass): price, countries, activation."}
+  pass_appels: {sous_domaine: pass, equivalent: data_pass_buy, product: prepaid_mobile, urgency: 0,
+    description: "Calls pass: minutes included, price, validity and how to buy it."}
+  cumul_pass: {sous_domaine: pass, equivalent: data_pass_buy, product: prepaid_mobile, urgency: 0,
+    description: "Whether two passes add up, or buying a new pass while one is still active."}
+  renouvellement_auto: {sous_domaine: pass, equivalent: data_pass_buy, product: prepaid_mobile, urgency: 0,
+    description: "Automatic renewal of a pass: turn it on or stop it."}
+  consommation_restante: {sous_domaine: pass, equivalent: check_usage, product: unknown, urgency: 0, personal: true,
+    description: "How much internet or how many minutes are left on the customer's own pass."}
+  solde_insuffisant: {sous_domaine: pass, equivalent: recharge_how, product: prepaid_mobile, urgency: 0,
+    description: "Cannot buy a pass because the balance is too low; how to top up first."}
+  # --- offres
+  comparer_offres: {sous_domaine: offres, equivalent: plan_offers_info, product: unknown, urgency: 0,
+    description: "Compare two offers or passes, or prepaid against a subscription."}
+  recommander_budget: {sous_domaine: offres, equivalent: plan_offers_info, product: unknown, urgency: 0,
+    description: "Recommend the best pass or offer for a given budget or usage."}
+  changer_offre: {sous_domaine: offres, equivalent: change_plan, product: unknown, urgency: 0,
+    description: "Switch offer, such as prepaid to subscription or back, keeping the same number."}
+  offre_box_fibre: {sous_domaine: offres, equivalent: fiber_eligibility, product: home_fiber, urgency: 0,
+    product_if_box: home_box_4g_5g,
+    description: "Home internet offers: fibre or 4G/5G box, their prices and availability."}
+  lister_offres: {sous_domaine: offres, equivalent: plan_offers_info, product: unknown, urgency: 0,
+    description: "List the available offers and plans, prepaid and subscriptions."}
+  promos_actuelles: {sous_domaine: offres, equivalent: promotions_bonus, product: unknown, urgency: 0,
+    description: "Current promotions and special offers, such as Ramadan or summer deals."}
+  # --- points
+  solde_points: {sous_domaine: points, equivalent: loyalty_points, product: unknown, urgency: 0, personal: true,
+    description: "How many loyalty points the customer has (their own points balance)."}
+  gagner_points: {sous_domaine: points, equivalent: loyalty_points, product: unknown, urgency: 0,
+    description: "How to earn loyalty points."}
+  echanger_points: {sous_domaine: points, equivalent: loyalty_points, product: unknown, urgency: 0,
+    description: "Redeem or convert loyalty points into a reward, a pass or credit."}
+  transfert_points: {sous_domaine: points, equivalent: loyalty_points, product: unknown, urgency: 0,
+    description: "Move points to another number, or keep them when changing number or offer."}
+  expiration_points: {sous_domaine: points, equivalent: loyalty_points, product: unknown, urgency: 0,
+    description: "Validity and expiry of loyalty points, or points that disappeared."}
+  points_non_credites: {sous_domaine: points, equivalent: loyalty_points, product: unknown, urgency: 1,
+    description: "Points were not credited after a recharge or a purchase."}
+  # --- récompenses
+  catalogue_recompenses: {sous_domaine: recompenses, equivalent: loyalty_points, product: unknown, urgency: 0,
+    description: "Which rewards can be obtained with points, and how many points they cost."}
+  recompense_non_recue: {sous_domaine: recompenses, equivalent: loyalty_points, product: unknown, urgency: 1,
+    description: "A reward or prize was not received after redeeming points or winning a game."}
+  parrainage: {sous_domaine: recompenses, equivalent: loyalty_points, product: unknown, urgency: 0,
+    description: "Referral: bringing a friend and what the customer gains from it."}
+  # --- cas spéciaux
+  clarification: {sous_domaine: general, equivalent: plan_offers_info, product: unknown, urgency: 0,
+    description: "Vague request about offers or passes that needs details: line type, need or budget."}
+  hors_sujet: {sous_domaine: general, equivalent: non_telecom, product: unknown, urgency: 0,
+    description: "Not about offers, passes, points or rewards: off-topic message to the assistant."}
+
+# Fiches RAG du domaine (kb/offres_points_pass/, statut « catalogue ») : étapes = réponse du jeu
+# dans chaque écriture (darija -> ar, arabizi, fr), variables {…} gardées et remplies au moment de
+# la réponse depuis catalogue.json. Objet = question de base (non augmentée) du train.
+#   python -m darijacare.data.offres kb   puis   python -m darijacare.rag.cli kb-generate
+kb:
+  catalogue: kb/offres_points_pass/catalogue.json
+  titles:  # fr | darija (lettres arabes) | arabizi
+    acheter_pass_internet: [Acheter un pass internet, نشري باص ديال الأنترنت, Nchri pass dyal l'internet]
+    prix_pass: [Prix des pass internet, الأثمنة ديال الباصات ديال الأنترنت, L2atmina dyal les pass internet]
+    pass_non_active: [Pass acheté mais non actif, شريت الباص وما خدامش, Chrit l pass w ma khdamch]
+    pass_reseaux_sociaux: [Pass réseaux sociaux, باص ديال الريزو سوسيو, Pass dyal les réseaux sociaux]
+    pass_roaming: [Pass pour l'étranger (roaming), باص ديال برا (الرومينغ), Pass dyal berra (roaming)]
+    pass_appels: [Pass appels, باص ديال المكالمات, Pass dyal les appels]
+    cumul_pass: [Cumuler deux pass, نجمع جوج باصات, Njme3 jouj pass]
+    renouvellement_auto: [Renouvellement automatique d'un pass, التجديد الأوتوماتيكي ديال الباص, Tajdid automatique dyal l pass]
+    consommation_restante: [Ce qu'il reste sur mon pass, شحال بقا ليا فالباص, Ch7al b9a lia f l pass]
+    solde_insuffisant: [Solde insuffisant pour acheter un pass, الصولد ما كافيش باش نشري الباص, Solde ma kafich bach nchri l pass]
+    comparer_offres: [Comparer les offres et les pass, نقارن بين العروض والباصات, N9aren bin l3orod w les pass]
+    recommander_budget: [Choisir une offre selon son budget, نختار عرض على حساب الميزانية, Nkhtar 3ard 3la 7sab l budget]
+    changer_offre: [Changer d'offre, نبدل العرض, Nbddel l3ard]
+    offre_box_fibre: ["Internet à la maison : fibre et box", "الأنترنت فالدار: الفيبر والبوكس", "Internet f dar: la fibre w la box"]
+    lister_offres: [Les offres disponibles, العروض اللي كاينين, L3orod li kaynin]
+    promos_actuelles: [Promotions en cours, البروموسيونات اللي كاينين دابا, Les promotions li kaynin daba]
+    solde_points: [Mon solde de points, شحال عندي من نقطة, Ch7al 3ndi men point]
+    gagner_points: [Gagner des points, كيفاش نربح النقط, Kifach nrbe7 les points]
+    echanger_points: [Échanger ses points, نبدل النقط ديالي, Nbddel les points dyali]
+    transfert_points: [Transférer ses points, نقل النقط, N9al les points]
+    expiration_points: [Expiration des points, فوقاش كيساليو النقط, Fou9ach kaysaliw les points]
+    points_non_credites: [Points non crédités, النقط ما تزادوش, Les points ma tzadouch]
+    catalogue_recompenses: [Catalogue des récompenses, الهدايا اللي نقدر ناخد بالنقط, Lhdaya li n9der nakhod b les points]
+    recompense_non_recue: [Récompense non reçue, ما وصلاتنيش الهدية, Ma wslatnich lhdiya]
+    parrainage: [Parrainage, "الباراناج (جيب صاحبك)", "Parrainage (jib sa7bek)"]
+    clarification: [Préciser votre demande, وضح الطلب ديالك, Wadda7 talab dyalek]
+    hors_sujet: [Hors sujet, خارج الموضوع, Kharij lmawdou3]
+  conditions:
+    fr: "Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée."
+    ar: "الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش."
+    arabizi: "L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach."
+  limites:
+    fr: "Les offres et leurs prix évoluent : seul le catalogue à jour fait foi."
+    ar: "العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث."
+    arabizi: "L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath."
+  limites_personnelles:
+    fr: "L'assistant n'a pas accès au compte du client : il indique comment consulter, jamais un chiffre."
+    ar: "المساعد ما عندوش الوصول للحساب ديال الكليان: كيقول كيفاش تشوف، وعمرو ما كيعطي شي رقم."
+    arabizi: "Lmousa3id ma 3ndouch l'accès l compte dyal lclient: kay9oul kifach tchouf, w 3mro ma kay3ti chi ra9m."
+  escalade:
+    fr: "Si le problème persiste, proposer le service client ou un conseiller."
+    ar: "إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار."
+    arabizi: "Ila b9a lmochkil, n9ter7ou service client wla conseiller."

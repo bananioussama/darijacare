@@ -1,0 +1,788 @@
+{
+  "ancien": {
+    "by_category": {
+      "billing_payment": {
+        "intent_end_to_end": 0.9402,
+        "n": 117
+      },
+      "customer_care": {
+        "intent_end_to_end": 0.93,
+        "n": 100
+      },
+      "devices": {
+        "intent_end_to_end": 0.8444,
+        "n": 45
+      },
+      "home_internet": {
+        "intent_end_to_end": 0.9709,
+        "n": 103
+      },
+      "home_line": {
+        "intent_end_to_end": 0.8932,
+        "n": 103
+      },
+      "mobile_money": {
+        "intent_end_to_end": 0.8133,
+        "n": 75
+      },
+      "network_calls": {
+        "intent_end_to_end": 0.9316,
+        "n": 117
+      },
+      "out_of_scope": {
+        "intent_end_to_end": 0.6,
+        "n": 15
+      },
+      "plans_subscription": {
+        "intent_end_to_end": 0.903,
+        "n": 134
+      },
+      "prepaid_credit": {
+        "intent_end_to_end": 0.9452,
+        "n": 73
+      },
+      "sim_line": {
+        "intent_end_to_end": 0.8167,
+        "n": 120
+      },
+      "usage_mobile_data": {
+        "intent_end_to_end": 0.8762,
+        "n": 105
+      }
+    },
+    "by_intent": {
+      "account_app_access": {
+        "intent_end_to_end": 0.6429,
+        "n": 14
+      },
+      "activate_call_features": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "activate_line": {
+        "intent_end_to_end": 0.6667,
+        "n": 15
+      },
+      "adsl_to_fiber_migration": {
+        "intent_end_to_end": 1.0,
+        "n": 14
+      },
+      "agency_location": {
+        "intent_end_to_end": 1.0,
+        "n": 14
+      },
+      "balance_check": {
+        "intent_end_to_end": 1.0,
+        "n": 14
+      },
+      "balance_deducted": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "call_quality_drop": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "cancel_plan": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "cancellation_fee": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "cannot_call_receive": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "change_plan": {
+        "intent_end_to_end": 0.8571,
+        "n": 14
+      },
+      "change_provider": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "check_signal_coverage": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "check_usage": {
+        "intent_end_to_end": 0.8,
+        "n": 15
+      },
+      "complaint_followup": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "credit_transfer_loan": {
+        "intent_end_to_end": 1.0,
+        "n": 14
+      },
+      "customer_service_contact": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "data_not_working": {
+        "intent_end_to_end": 0.7333,
+        "n": 15
+      },
+      "data_pass_buy": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "data_slow": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "deactivate_call_features": {
+        "intent_end_to_end": 1.0,
+        "n": 13
+      },
+      "deactivate_line": {
+        "intent_end_to_end": 0.7333,
+        "n": 15
+      },
+      "device_purchase": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "device_repair_warranty": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "device_settings": {
+        "intent_end_to_end": 0.6,
+        "n": 15
+      },
+      "entertainment_services": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "equipment_return": {
+        "intent_end_to_end": 0.7857,
+        "n": 14
+      },
+      "excess_charges": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "fiber_eligibility": {
+        "intent_end_to_end": 1.0,
+        "n": 13
+      },
+      "file_complaint": {
+        "intent_end_to_end": 1.0,
+        "n": 14
+      },
+      "fixed_phone_issue": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "greeting_thanks": {
+        "intent_end_to_end": 1.0,
+        "n": 13
+      },
+      "home_line_activation": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "home_line_suspend_restore": {
+        "intent_end_to_end": 0.8,
+        "n": 15
+      },
+      "home_outage": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "home_slow": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "hotspot_apn": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "human_agent": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "install_internet": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "installation_delay": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "international_calls": {
+        "intent_end_to_end": 0.9286,
+        "n": 14
+      },
+      "invoice_dispute": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "invoice_info": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "line_identification": {
+        "intent_end_to_end": 0.7333,
+        "n": 15
+      },
+      "lost_stolen": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "loyalty_points": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "mm_account_access": {
+        "intent_end_to_end": 0.8,
+        "n": 15
+      },
+      "mm_cash_in_out": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "mm_payment": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "mm_send_receive": {
+        "intent_end_to_end": 0.4,
+        "n": 15
+      },
+      "mm_transaction_issue": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "non_telecom": {
+        "intent_end_to_end": 0.6,
+        "n": 15
+      },
+      "ownership_transfer": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "paid_services_charges": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "pay_bill": {
+        "intent_end_to_end": 1.0,
+        "n": 14
+      },
+      "payment_methods": {
+        "intent_end_to_end": 0.9286,
+        "n": 14
+      },
+      "payment_not_reflected": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "plan_offers_info": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "promotions_bonus": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "recharge_failed": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "recharge_how": {
+        "intent_end_to_end": 0.8,
+        "n": 15
+      },
+      "refund_compensation": {
+        "intent_end_to_end": 0.8571,
+        "n": 14
+      },
+      "relocation": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "report_poor_signal": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "roaming": {
+        "intent_end_to_end": 0.8,
+        "n": 15
+      },
+      "router_wifi": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "scam_spam_report": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "schedule_payments": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "sign_up_plan": {
+        "intent_end_to_end": 0.9333,
+        "n": 15
+      },
+      "sim_blocked_puk": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "sim_replacement_esim": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      },
+      "sms_issue": {
+        "intent_end_to_end": 0.7333,
+        "n": 15
+      },
+      "tv_issue": {
+        "intent_end_to_end": 1.0,
+        "n": 15
+      },
+      "usage_limits": {
+        "intent_end_to_end": 0.8667,
+        "n": 15
+      }
+    },
+    "by_script": {
+      "arabic": {
+        "intent_end_to_end": 0.897,
+        "n": 592
+      },
+      "arabizi": {
+        "intent_end_to_end": 0.8874,
+        "n": 293
+      },
+      "mixed": {
+        "intent_end_to_end": 0.9054,
+        "n": 222
+      }
+    },
+    "intent_end_to_end_equivalence": 0.8961,
+    "metrics": {
+      "category_acc": 0.9268,
+      "category_f1_macro": 0.9074,
+      "intent_acc": 0.8961,
+      "intent_end_to_end": 0.8961,
+      "intent_f1_macro": 0.8948,
+      "intent_given_category": 0.9669,
+      "needs_human_acc": 0.9467,
+      "needs_human_f1_macro": 0.8752,
+      "product_acc": 0.8907,
+      "product_f1_macro": 0.8887,
+      "urgency_acc": 0.8076,
+      "urgency_f1_macro": 0.7226,
+      "urgency_qwk": 0.8568
+    },
+    "n": 1107,
+    "to_new_category": 0,
+    "to_new_category_by_gold_intent": []
+  },
+  "checkpoint": "published",
+  "donnees_perso": {
+    "catalogue_actuel": {
+      "actions": {
+        "clarification": 1,
+        "reponse_ancree": 39
+      },
+      "by_ecriture": {
+        "arabizi": 1.0,
+        "darija": 1.0,
+        "fr": 0.9333
+      },
+      "clarification": 0.025,
+      "examples": [
+        {
+          "id": "offres-solde_points_darija_03_1",
+          "pred_intent": "device_purchase",
+          "reply": "مرحبا! بخصوص «نشري تيليفون ولا جهاز»، هادي الخطوات:\n1. شوف الكاطالوك ديال الأجهزة فالتطبيق، فالسيت ولا فالوكالة.\n2. تأكد بلي الجهاز كيتماشى (4G، 5G، eSIM) مع الاستعمال ديالك.\n3. إلا بغيتي بالتقسيط، سول على الشروط (الوثائق، المدة، الالتزام).\n4. كمل الشرا فالوكالة ولا فالأنترنيت واحتافظ بالفاتورة ديال الشرا للضمانة.\nإلا بقا المشكل، نقدر نحولك لمستشار.\n(المصدر، بطاقة خيالية : KB-device_purchase, v1)"
+        },
+        {
+          "id": "offres-consommation_restante_fr_00_4",
+          "pred_intent": "check_usage",
+          "reply": "Salam ! À propos de « Suivre sa consommation (internet, minutes, SMS) », voici les étapes :\n1. Ouvrir l'application, rubrique « Ma consommation ».\n2. Consulter les compteurs restants (internet, appels, SMS) et la date de fin du forfait ou du pass.\n3. Consulter le détail par jour pour repérer une consommation inhabituelle.\n4. Activer les notifications d'alerte de consommation si l'option existe.\nSi le problème persiste, je peux vous mettre en relation avec un conseiller.\n(Source, fiche fictive : KB-check_usage, v1)"
+        },
+        {
+          "id": "offres-solde_points_arabizi_00_3",
+          "pred_intent": "loyalty_points",
+          "reply": "Salam! 3la « Barnamaj lwafa2 w les points », hadi lkhatawat :\n1. Chouf ch7al 3ndek men point f « Lwafa2 » f tatbi9.\n2. 9ra l9awa3id bach terbe7 les points (recharge, lfwatir lmkhllsa, anciennete).\n3. Khtar chi hdiya men catalogue w 2akked tbdil dyal les points.\n4. Chouf fou9ach kaysaliw les points.\nIla b9a lmochkil, n9der n7awlek l chi conseiller.\n(Source, fiche fictive : KB-loyalty_points, v1)"
+        }
+      ],
+      "failures": [
+        {
+          "action": "clarification",
+          "id": "offres-consommation_restante_fr_00_3",
+          "pred_intent": "payment_methods",
+          "reply": "Bach n3awnek mzyan, vous parlez de :\n1. Moyens de paiement d'une facture\n2. Services payants non souhaités\nRépondez 1 ou 2, ou précisez votre demande."
+        }
+      ],
+      "intent_personal_ok": 0.0,
+      "n": 40,
+      "no_invented_number": 1.0,
+      "ok": 0.975,
+      "refers_app_or_code": 0.975
+    },
+    "catalogue_test": {
+      "actions": {
+        "clarification": 1,
+        "reponse_ancree": 39
+      },
+      "by_ecriture": {
+        "arabizi": 1.0,
+        "darija": 1.0,
+        "fr": 0.9333
+      },
+      "clarification": 0.025,
+      "examples": [
+        {
+          "id": "offres-solde_points_darija_03_1",
+          "pred_intent": "device_purchase",
+          "reply": "مرحبا! بخصوص «نشري تيليفون ولا جهاز»، هادي الخطوات:\n1. شوف الكاطالوك ديال الأجهزة فالتطبيق، فالسيت ولا فالوكالة.\n2. تأكد بلي الجهاز كيتماشى (4G، 5G، eSIM) مع الاستعمال ديالك.\n3. إلا بغيتي بالتقسيط، سول على الشروط (الوثائق، المدة، الالتزام).\n4. كمل الشرا فالوكالة ولا فالأنترنيت واحتافظ بالفاتورة ديال الشرا للضمانة.\nإلا بقا المشكل، نقدر نحولك لمستشار.\n(المصدر، بطاقة خيالية : KB-device_purchase, v1)"
+        },
+        {
+          "id": "offres-consommation_restante_fr_00_4",
+          "pred_intent": "check_usage",
+          "reply": "Salam ! À propos de « Suivre sa consommation (internet, minutes, SMS) », voici les étapes :\n1. Ouvrir l'application, rubrique « Ma consommation ».\n2. Consulter les compteurs restants (internet, appels, SMS) et la date de fin du forfait ou du pass.\n3. Consulter le détail par jour pour repérer une consommation inhabituelle.\n4. Activer les notifications d'alerte de consommation si l'option existe.\nSi le problème persiste, je peux vous mettre en relation avec un conseiller.\n(Source, fiche fictive : KB-check_usage, v1)"
+        },
+        {
+          "id": "offres-solde_points_arabizi_00_3",
+          "pred_intent": "loyalty_points",
+          "reply": "Salam! 3la « Barnamaj lwafa2 w les points », hadi lkhatawat :\n1. Chouf ch7al 3ndek men point f « Lwafa2 » f tatbi9.\n2. 9ra l9awa3id bach terbe7 les points (recharge, lfwatir lmkhllsa, anciennete).\n3. Khtar chi hdiya men catalogue w 2akked tbdil dyal les points.\n4. Chouf fou9ach kaysaliw les points.\nIla b9a lmochkil, n9der n7awlek l chi conseiller.\n(Source, fiche fictive : KB-loyalty_points, v1)"
+        }
+      ],
+      "failures": [
+        {
+          "action": "clarification",
+          "id": "offres-consommation_restante_fr_00_3",
+          "pred_intent": "payment_methods",
+          "reply": "Bach n3awnek mzyan, vous parlez de :\n1. Moyens de paiement d'une facture\n2. Services payants non souhaités\nRépondez 1 ou 2, ou précisez votre demande."
+        }
+      ],
+      "intent_personal_ok": 0.0,
+      "n": 40,
+      "no_invented_number": 1.0,
+      "ok": 0.975,
+      "refers_app_or_code": 0.975
+    }
+  },
+  "model": "v5",
+  "nouveau": {
+    "by_ecriture": {
+      "arabizi": {
+        "intent_end_to_end": 0.0,
+        "n": 90
+      },
+      "darija": {
+        "intent_end_to_end": 0.0,
+        "n": 100
+      },
+      "fr": {
+        "intent_end_to_end": 0.0,
+        "n": 75
+      }
+    },
+    "by_intent": {
+      "acheter_pass_internet": {
+        "intent_end_to_end": 0.0,
+        "n": 25
+      },
+      "catalogue_recompenses": {
+        "intent_end_to_end": 0.0,
+        "n": 25
+      },
+      "changer_offre": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "clarification": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "comparer_offres": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "consommation_restante": {
+        "intent_end_to_end": 0.0,
+        "n": 15
+      },
+      "cumul_pass": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "echanger_points": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "expiration_points": {
+        "intent_end_to_end": 0.0,
+        "n": 15
+      },
+      "gagner_points": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "hors_sujet": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "lister_offres": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "offre_box_fibre": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "parrainage": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "pass_appels": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "pass_non_active": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "pass_reseaux_sociaux": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "pass_roaming": {
+        "intent_end_to_end": 0.0,
+        "n": 15
+      },
+      "points_non_credites": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "prix_pass": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "promos_actuelles": {
+        "intent_end_to_end": 0.0,
+        "n": 20
+      },
+      "recommander_budget": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "recompense_non_recue": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "renouvellement_auto": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "solde_insuffisant": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      },
+      "solde_points": {
+        "intent_end_to_end": 0.0,
+        "n": 15
+      },
+      "transfert_points": {
+        "intent_end_to_end": 0.0,
+        "n": 5
+      }
+    },
+    "by_intent_ecriture": {
+      "acheter_pass_internet|arabizi": 0.0,
+      "acheter_pass_internet|darija": 0.0,
+      "acheter_pass_internet|fr": 0.0,
+      "catalogue_recompenses|arabizi": 0.0,
+      "catalogue_recompenses|darija": 0.0,
+      "catalogue_recompenses|fr": 0.0,
+      "changer_offre|fr": 0.0,
+      "clarification|darija": 0.0,
+      "comparer_offres|darija": 0.0,
+      "consommation_restante|arabizi": 0.0,
+      "consommation_restante|darija": 0.0,
+      "consommation_restante|fr": 0.0,
+      "cumul_pass|arabizi": 0.0,
+      "cumul_pass|darija": 0.0,
+      "echanger_points|arabizi": 0.0,
+      "echanger_points|darija": 0.0,
+      "expiration_points|darija": 0.0,
+      "expiration_points|fr": 0.0,
+      "gagner_points|arabizi": 0.0,
+      "hors_sujet|fr": 0.0,
+      "lister_offres|fr": 0.0,
+      "offre_box_fibre|darija": 0.0,
+      "parrainage|arabizi": 0.0,
+      "pass_appels|arabizi": 0.0,
+      "pass_appels|darija": 0.0,
+      "pass_non_active|arabizi": 0.0,
+      "pass_non_active|fr": 0.0,
+      "pass_reseaux_sociaux|darija": 0.0,
+      "pass_roaming|arabizi": 0.0,
+      "pass_roaming|darija": 0.0,
+      "points_non_credites|darija": 0.0,
+      "prix_pass|arabizi": 0.0,
+      "promos_actuelles|darija": 0.0,
+      "promos_actuelles|fr": 0.0,
+      "recommander_budget|arabizi": 0.0,
+      "recommander_budget|darija": 0.0,
+      "recompense_non_recue|fr": 0.0,
+      "renouvellement_auto|arabizi": 0.0,
+      "solde_insuffisant|darija": 0.0,
+      "solde_points|arabizi": 0.0,
+      "solde_points|darija": 0.0,
+      "solde_points|fr": 0.0,
+      "transfert_points|arabizi": 0.0
+    },
+    "by_sous_domaine": {
+      "general": {
+        "intent_end_to_end": 0.0,
+        "n": 10
+      },
+      "offres": {
+        "intent_end_to_end": 0.0,
+        "n": 50
+      },
+      "pass": {
+        "intent_end_to_end": 0.0,
+        "n": 105
+      },
+      "points": {
+        "intent_end_to_end": 0.0,
+        "n": 55
+      },
+      "recompenses": {
+        "intent_end_to_end": 0.0,
+        "n": 45
+      }
+    },
+    "category_acc": 0.0,
+    "intent_end_to_end": 0.0,
+    "intent_end_to_end_equivalence": 0.7132,
+    "intents": 27,
+    "n": 265,
+    "top_confusions": [
+      {
+        "intent": "catalogue_recompenses",
+        "n": 25,
+        "pred": "loyalty_points"
+      },
+      {
+        "intent": "acheter_pass_internet",
+        "n": 20,
+        "pred": "data_pass_buy"
+      },
+      {
+        "intent": "promos_actuelles",
+        "n": 15,
+        "pred": "promotions_bonus"
+      },
+      {
+        "intent": "consommation_restante",
+        "n": 14,
+        "pred": "check_usage"
+      },
+      {
+        "intent": "solde_points",
+        "n": 14,
+        "pred": "loyalty_points"
+      },
+      {
+        "intent": "expiration_points",
+        "n": 13,
+        "pred": "loyalty_points"
+      },
+      {
+        "intent": "echanger_points",
+        "n": 10,
+        "pred": "loyalty_points"
+      },
+      {
+        "intent": "cumul_pass",
+        "n": 10,
+        "pred": "data_pass_buy"
+      },
+      {
+        "intent": "gagner_points",
+        "n": 9,
+        "pred": "loyalty_points"
+      },
+      {
+        "intent": "pass_roaming",
+        "n": 8,
+        "pred": "roaming"
+      },
+      {
+        "intent": "pass_appels",
+        "n": 7,
+        "pred": "data_pass_buy"
+      },
+      {
+        "intent": "points_non_credites",
+        "n": 7,
+        "pred": "loyalty_points"
+      },
+      {
+        "intent": "pass_non_active",
+        "n": 5,
+        "pred": "data_pass_buy"
+      },
+      {
+        "intent": "pass_non_active",
+        "n": 5,
+        "pred": "payment_not_reflected"
+      },
+      {
+        "intent": "pass_reseaux_sociaux",
+        "n": 5,
+        "pred": "data_pass_buy"
+      }
+    ]
+  },
+  "test": {
+    "by_ecriture": {
+      "arabizi": {
+        "intent_end_to_end": 0.0,
+        "n": 70
+      },
+      "darija": {
+        "intent_end_to_end": 0.0,
+        "n": 80
+      },
+      "fr": {
+        "intent_end_to_end": 0.0,
+        "n": 55
+      }
+    },
+    "intent_end_to_end": 0.0,
+    "n": 205
+  },
+  "test_complement": {
+    "by_ecriture": {
+      "arabizi": {
+        "intent_end_to_end": 0.0,
+        "n": 20
+      },
+      "darija": {
+        "intent_end_to_end": 0.0,
+        "n": 20
+      },
+      "fr": {
+        "intent_end_to_end": 0.0,
+        "n": 20
+      }
+    },
+    "intent_end_to_end": 0.0,
+    "n": 60
+  }
+}

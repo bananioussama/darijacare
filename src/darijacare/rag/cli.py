@@ -124,7 +124,12 @@ def main(argv: list[str] | None = None) -> int:
         from darijacare.data.taxonomy import load_taxonomy
         from darijacare.rag.kb import load_kb, validate_kb
 
-        problems = validate_kb(load_kb(kb_dir), load_taxonomy(paths.raw / "telecom_taxonomy.json"))
+        taxonomy = load_taxonomy(paths.raw / "telecom_taxonomy.json")
+        if (paths.configs / "offres.yaml").exists():  # + domaine Offres, Points, Récompenses, Pass
+            from darijacare.data.offres import load_extended_taxonomy
+
+            taxonomy = load_extended_taxonomy(paths)
+        problems = validate_kb(load_kb(kb_dir), taxonomy)
         for p in problems:
             log.error(p)
         log.info("%d problème(s)", len(problems))

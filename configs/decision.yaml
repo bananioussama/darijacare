@@ -54,8 +54,10 @@ thresholds:
 
 intents:
   security: [scam_spam_report, lost_stolen]
-  out_of_scope: [non_telecom]
-  conversational: [greeting_thanks, agency_location, customer_service_contact]
+  # hors_sujet / clarification : domaine Offres, Points, Récompenses et Pass (configs/offres.yaml).
+  # clarification -> gabarit direct = la fiche, qui pose les questions (prépayé/forfait, besoin, budget).
+  out_of_scope: [non_telecom, hors_sujet]
+  conversational: [greeting_thanks, agency_location, customer_service_contact, clarification]
 
 clarification:
   max_per_turn: 1
