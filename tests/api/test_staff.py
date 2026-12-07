@@ -217,7 +217,7 @@ def test_admin_manages_accounts(client: TestClient, staff: dict[str, str]) -> No
 
 def test_models_kb_and_config_are_listed(client: TestClient, staff: dict[str, str]) -> None:
     fiches = client.get("/kb/fiches", headers=auth(staff["ml1"])).json()
-    assert len(fiches) == 75 and set(fiches[0]["titles"]) == {"fr", "ar", "arabizi"}
+    assert len(fiches) == 75 + 27 and set(fiches[0]["titles"]) == {"fr", "ar", "arabizi"}
     config = client.get("/config/decision", headers=auth(staff["ml1"])).json()
     assert config["content"]["thresholds"]["needs_human"] == 0.30
 

@@ -111,7 +111,8 @@ def personal_check(
 
     dcfg = load_yaml(paths.configs / "decision.yaml")
     rcfg = load_yaml(paths.configs / "rag.yaml")
-    personal = {i for i, v in cfg["intents"].items() if v.get("personal")}
+    merge = cfg.get("_merge", {})
+    personal = {merge.get(i, i) for i, v in cfg["intents"].items() if v.get("personal")}
     results = {}
     for name, values in catalogue_values.items():
         cat = Catalogue(values)
@@ -170,11 +171,18 @@ def personal_check(
 
 
 def evaluate(
-    paths: Paths, model: str, checkpoint: str | None, device: str | None
+    paths: Paths,
+    model: str,
+    checkpoint: str | None,
+    device: str | None,
+    data_dir: str | None = None,
+    variant: str | None = None,
 ) -> dict[str, Any]:
     cfg = load_yaml(paths.configs / "offres.yaml")
     tcfg = load_yaml(paths.configs / "train.yaml")
-    data = paths.root / cfg["out_dir"]
+    data = paths.root / (data_dir or cfg["out_dir"])
+    merge = dict(cfg.get("variants", {}).get(variant, {}).get("merge", {})) if variant else {}
+    cfg["_merge"] = merge
     service = None
     reuse_old: Path | None = None
     from darijacare.nlu.service import LayaTelecomModel
@@ -187,6 +195,7 @@ def evaluate(
         reuse_old = paths.reports / "nlu" / model / "test" / "predictions.jsonl"
     out = out_dir(paths, model)
     equiv = {k: v["equivalent"] for k, v in cfg["intents"].items()}
+    equiv.update(merge)  # a merged intent is its old equivalent
 
     # --- old domains
     old = read_jsonl(paths.processed / "test.jsonl")
@@ -405,6 +414,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default=None)
     parser.add_argument("--checkpoint", default=None)
     parser.add_argument("--device", default=None)
+    parser.add_argument("--data-dir", default=None, help="données d'une variante (ex. fusion)")
+    parser.add_argument(
+        "--variant", default=None, help="variante de taxonomie (configs/offres.yaml)"
+    )
     parser.add_argument("--compare", nargs=2, metavar=("AVANT", "APRES"))
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -418,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.model:
         parser.error("--model ou --compare")
-    rep = evaluate(paths, args.model, args.checkpoint, args.device)
+    rep = evaluate(paths, args.model, args.checkpoint, args.device, args.data_dir, args.variant)
     print(
         json.dumps({k: rep[k] for k in ("nouveau", "donnees_perso")}, ensure_ascii=False, indent=1)[
             :4000

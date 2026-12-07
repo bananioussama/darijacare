@@ -66,9 +66,19 @@ published_models:
       intent_end_to_end: 85.9
       category_acc: 90.7
       by_script: {arabic: 86.5, arabizi: 84.6, mixed: 86.0}
+  offres_c:
+    path: models/retrain_offres_fusion/seed42/best
+    repo: local (kaggle oussamabanani/darijacare-retrain-offres-fusion)
+    revision: offres-c-epoch6
+    weights_sha256: 903689fef8310acb7602797f23a6d9f1e8a1b3ea7e07c8c3e5f9f1fb12eefa79
+    trained_on: "3 617 messages : 30 % nouveau domaine (doublons fusionnés, 19 intentions nouvelles) / 70 % anciens, époque 6"
+    published:
+      intent_end_to_end: 85.2
+      category_acc: 90.1
+      by_script: {arabic: 87.2, arabizi: 82.2, mixed: 83.8}
 
 reproduction_tolerance_points: 1.0
-serving_model: v5
+serving_model: offres_c   # promu le 2026-12-07 avec justification (reports/nlu/registry.json) ; retour : v5
 
 calibration:
   per_script: true
@@ -126,5 +136,14 @@ retrain_offres_r70:
   start_checkpoint: models/jev-darija-telecom-model
   data_dir: data/domains/offres_points_pass_r70
   taxonomy: data/domains/offres_points_pass_r70/telecom_taxonomy.json
+  selection: domain_mean
+  seeds: [42]
+
+# Variante C (« fusion », configs/offres.yaml -> variants) : doublons fusionnés dans les
+# anciennes intentions, 19 vraies nouveautés, même mélange que B (30 % / 70 %).
+retrain_offres_fusion:
+  start_checkpoint: models/jev-darija-telecom-model
+  data_dir: data/domains/offres_points_pass_fusion
+  taxonomy: data/domains/offres_points_pass_fusion/telecom_taxonomy.json
   selection: domain_mean
   seeds: [42]

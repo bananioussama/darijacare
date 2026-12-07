@@ -177,7 +177,7 @@ def test_full_journey(migrated: str, qdrant_url: str) -> None:
         with Session(engine) as db:
             assert db.scalar(select(func.count()).select_from(Message)) == 2
             assert db.scalar(select(Escalade.status)) == "cloture"
-            assert db.scalar(select(func.count()).select_from(FicheKB)) == 225
+            assert db.scalar(select(func.count()).select_from(FicheKB)) == (75 + 27) * 3
             assert db.scalar(select(func.count()).select_from(ChunkRow)) == len(chunks)
             stored = db.scalars(select(Message.text)).all()
             assert all("0612345678" not in t for t in stored)

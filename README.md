@@ -18,8 +18,9 @@ sur des données synthétiques.
 >   [docs/securite.md](docs/securite.md), [docs/deploiement.md](docs/deploiement.md)) : faite,
 >   en attente de validation ;
 > - **nouveau domaine « Offres, Points, Récompenses et Pass »** (27 intentions, 27 fiches
->   « catalogue » remplies depuis `catalogue.json`) : deux modèles entraînés, disponibles mais non
->   servis, la v5 reste en service ([docs/offres.md](docs/offres.md)) ;
+>   « catalogue » remplies depuis `catalogue.json`) : trois modèles entraînés ; la variante C
+>   (`offres_c`, doublons fusionnés, 94 intentions) est **servie depuis le 2026-12-07**, promue avec
+>   justification ; retour à la v5 en une ligne ([docs/offres.md](docs/offres.md)) ;
 > - en attente côté équipe : le ré-entraînement complet sur GPU T4, la relecture des 75 fiches
 >   (fictives, en français, darija et arabizi) et la rédaction du jeu gold
 >   ([docs/gold.md](docs/gold.md)).

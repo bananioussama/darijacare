@@ -123,8 +123,14 @@ def pick_bases(
     return chosen
 
 
-def extended_taxonomy(old: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
-    """Old taxonomy + the new category (old wording kept verbatim: the model was trained on it)."""
+def extended_taxonomy(
+    old: dict[str, Any], cfg: dict[str, Any], exclude: set[str] | None = None
+) -> dict[str, Any]:
+    """Old taxonomy + the new category (old wording kept verbatim: the model was trained on it).
+
+    ``exclude``: new intents left out (merged into an old intent, see :func:`relabel`).
+    """
+    exclude = exclude or set()
     tax: dict[str, Any] = json.loads(json.dumps(old))
     name = cfg["category"]
     if name in tax["categories"]:
@@ -138,10 +144,12 @@ def extended_taxonomy(old: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
         "intents": {
             k: {"description": v["description"], "bitext": [], "example": ""}
             for k, v in cfg["intents"].items()
+            if k not in exclude
         },
     }
+    n_new = len(tax["categories"][name]["intents"])
     tax["note"] = tax.get("note", "") + (
-        f" DarijaCare extension: category {name} ({len(cfg['intents'])} intents) from the inwi "
+        f" DarijaCare extension: category {name} ({n_new} intents) from the inwi "
         "« Offres, Points, Récompenses et Pass » dataset."
     )
     return tax
@@ -155,6 +163,17 @@ def load_extended_taxonomy(paths: Paths | None = None) -> Any:
     cfg = load_yaml(paths.configs / "offres.yaml")
     old = json.loads((paths.raw / "telecom_taxonomy.json").read_text(encoding="utf-8"))
     return taxonomy_from_dict(extended_taxonomy(old, cfg))
+
+
+def relabel(df: pd.DataFrame, merge: dict[str, str], old_tax: dict[str, Any]) -> pd.DataFrame:
+    """Rows of a merged new intent take the old intent and its category (``intent_source`` kept)."""
+    i2c = {i: c for c, b in old_tax["categories"].items() for i in b["intents"]}
+    out = df.copy()
+    out["intent_source"] = out["intent"]
+    mask = out["intent"].isin(list(merge))
+    out.loc[mask, "intent"] = out.loc[mask, "intent"].map(merge)
+    out.loc[mask, "category"] = out.loc[mask, "intent"].map(i2c)
+    return out
 
 
 def sample_old(old: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
@@ -172,7 +191,10 @@ def sample_old(old: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
 
 
 def build(
-    paths: Paths | None = None, new_share: float | None = None, out_dir: str | None = None
+    paths: Paths | None = None,
+    new_share: float | None = None,
+    out_dir: str | None = None,
+    variant: str | None = None,
 ) -> dict[str, Any]:
     """Run every step and write ``out_dir``; returns the manifest."""
     paths = paths or get_paths()
@@ -209,6 +231,14 @@ def build(
     new_complement = new_train[new_train["base_id"].isin(comp_bases)]
     new_val = new_train[new_train["base_id"].isin(val_bases)]
     new_fit = new_train[~new_train["base_id"].isin(comp_bases | val_bases)]
+    # Variante (ex. « fusion ») : les intentions nouvelles en double d'une ancienne prennent
+    # l'étiquette ancienne. Le découpage ci-dessus est fait avant : il reste identique.
+    merge: dict[str, str] = dict(cfg.get("variants", {}).get(variant, {}).get("merge", {}))
+    old_tax = json.loads((paths.raw / "telecom_taxonomy.json").read_text(encoding="utf-8"))
+    if merge:
+        new_fit, new_val, new_test, new_complement = (
+            relabel(d, merge, old_tax) for d in (new_fit, new_val, new_test, new_complement)
+        )
 
     old_train = read_jsonl(paths.processed / "train.jsonl")
     old_val = read_jsonl(paths.processed / "val.jsonl").assign(domain=OLD_DOMAIN)
@@ -219,8 +249,7 @@ def build(
     train = train.sample(frac=1.0, random_state=seed).reset_index(drop=True)
     val = pd.concat([old_val, new_val], ignore_index=True)
 
-    old_tax = json.loads((paths.raw / "telecom_taxonomy.json").read_text(encoding="utf-8"))
-    tax = extended_taxonomy(old_tax, cfg)
+    tax = extended_taxonomy(old_tax, cfg, exclude=set(merge))
     (out / "telecom_taxonomy.json").write_text(
         json.dumps(tax, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -341,7 +370,8 @@ def main() -> int:
     # Variante : python -m darijacare.data.offres --new-share 0.3 --out-dir data/domains/...
     share = float(args[args.index("--new-share") + 1]) if "--new-share" in args else None
     out_dir = args[args.index("--out-dir") + 1] if "--out-dir" in args else None
-    manifest = build(new_share=share, out_dir=out_dir)
+    variant = args[args.index("--variant") + 1] if "--variant" in args else None
+    manifest = build(new_share=share, out_dir=out_dir, variant=variant)
     shown = {k: v for k, v in manifest.items() if k != "held_out_bases"}
     print(json.dumps(shown, ensure_ascii=False, indent=2))
     return 0

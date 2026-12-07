@@ -90,7 +90,7 @@ def test_full_cycle_on_postgres(
             ]
             for name in ("conseiller1", "ml1")
         }
-        assert client.get("/health").json()["kb_fiches"] == 75
+        assert client.get("/health").json()["kb_fiches"] == 75 + 27
         a = chat(client, "kifach nchouf solde dyali, nemra 0612345678")
         b = chat(client, "tsre9 lia tilifon")
         assert "<TEL>" in a["analysis"]["masked_text"]

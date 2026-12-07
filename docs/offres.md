@@ -4,8 +4,10 @@ Extension de DarijaCare à un nouveau domaine, à partir du jeu inwi « Offres, 
 et Pass » (1 485 questions-réponses synthétiques, 27 intentions, 3 écritures : darija en lettres
 arabes, arabizi, français). Toutes les mesures portent sur des données synthétiques.
 
-> **Le modèle servi reste la v5.** Aucun des modèles de cette page n'est promu : la décision revient
-> à l'équipe (registre : `python -m darijacare.nlu.registry promote`).
+> **Modèle servi depuis le 2026-12-07 : la variante C (`offres_c`)**, promue par l'équipe avec une
+> justification écrite (`reports/nlu/registry.json`) malgré une baisse de 4,4 points sur le test
+> synthétique des anciens domaines. Retour à la v5 : `NLU_MODEL=v5` dans `.env`, puis
+> `docker compose up -d backend` (section 6).
 
 ## 1. Choix de conception
 
@@ -160,13 +162,57 @@ significative) et garde l'essentiel du nouveau domaine (68,7 % au lieu de 74,0 %
 données personnelles non renvoyées vers l'application sont des clarifications (confiance < 0,80) :
 l'assistant demande de préciser au lieu de répondre, sans chiffre inventé.
 
-**Aucun des deux ne passe le registre** (tolérance : 1 point) : la v5 reste servie. Les deux modèles
+**Aucun des deux ne passe le registre** (tolérance : 1 point) ; ils n'ont pas été servis. Les deux modèles
 sont déclarés dans `configs/train.yaml` (`offres_a`, `offres_b`, empreintes vérifiées au chargement) ;
 `NLU_MODEL=offres_b` permet d'essayer B dans l'API. Pistes pour franchir le registre : plus
 d'anciennes lignes encore (tout le train), ou fusionner les intentions qui se recouvrent
 (`loyalty_points` ↔ intentions points, `data_pass_buy` ↔ `acheter_pass_internet`).
 
-## 6. Limites
+## 6. Variante C (doublons fusionnés) — modèle servi
+
+Sur des messages courants en darija, A et B hésitaient entre intentions en double (« salam » →
+`clarification`, « bghit nbdel l'offre » → `changer_offre` au lieu de `change_plan`). La variante C
+fusionne les 8 intentions nouvelles qui doublent une ancienne (`configs/offres.yaml` → `variants.fusion`) :
+`acheter_pass_internet → data_pass_buy`, `consommation_restante → check_usage`, `pass_roaming → roaming`,
+`changer_offre → change_plan`, `lister_offres → plan_offers_info`, `promos_actuelles → promotions_bonus`,
+`hors_sujet → non_telecom`, `clarification → plan_offers_info`. Restent **19 intentions nouvelles**
+(94 au total). Même mélange que B (30 % / 70 %), mêmes découpages, même protocole ; 14 minutes par
+époque, époque 6 retenue (validation : anciens 95,4 %, nouveau 85,2 %).
+
+```bash
+python -m darijacare.data.offres --variant fusion --new-share 0.3 --out-dir data/domains/offres_points_pass_fusion
+python -m darijacare.nlu.eval_offres --model offres-fusion-seed42 --checkpoint models/retrain_offres_fusion/seed42/best     --data-dir data/domains/offres_points_pass_fusion --variant fusion
+```
+
+| Mesure (%) | v5 | A | B | **C** |
+|---|---|---|---|---|
+| Anciens domaines : intention de bout en bout | **89,6** | 81,8 | 85,9 | 85,2 |
+| Anciens : arabe / arabizi / mixte | 89,7 / 88,7 / 90,5 | 84,0 / 77,8 / 81,5 | 86,5 / 84,6 / 86,0 | 87,2 / 82,2 / 83,8 |
+| Nouveau domaine : intention de bout en bout | 0,0 | 74,0 | 68,7 | **79,6** |
+| Nouveau : darija / arabizi / fr | 0 / 0 / 0 | 77,0 / 67,8 / 77,3 | 69,0 / 57,8 / 81,3 | **81,0 / 74,4 / 84,0** |
+| Données personnelles : renvoi app/code (catalogue actuel) | 97,5 | 100 | 87,5 | 97,5 |
+| Données personnelles : aucun chiffre inventé | 100 | 100 | 100 | 100 |
+| **Messages courants (23, écrits à la main)** | 10/23 | — | 17/23 | **19/23** |
+| — anciens domaines (12) / nouveau (11) | 10 / 0 | — | 10 / 7 | **12 / 7** |
+
+Pour C, les scores du nouveau domaine portent sur les étiquettes après fusion (une question
+« acheter un pass » est juste si elle donne `data_pass_buy`). Erreurs restantes sur les messages
+courants : « bghit pass internet » → `prix_pass`, « ch7al 3andi men point » → `gagner_points`,
+« ghadi nsafer l fransa bghit internet » → `solde_insuffisant` (avec clarification),
+« 3andi 50dh achno n9der nchri » → `prix_pass`.
+
+**Promotion.** Le registre signale la baisse (intention −4,43 points, F1 macro de l'intention −12,96,
+catégorie −8,67 ; produit +2,11). L'équipe a choisi de servir C pour le nouveau domaine et la meilleure
+compréhension des messages courants ; la justification est enregistrée sur la version MLflow et dans
+`reports/nlu/registry.json`. Dans `.env` : `NLU_MODEL=offres_c` ; `serving_model: offres_c`.
+
+**Retour à la v5** : `NLU_MODEL=v5` dans `.env` et `serving_model: v5`, puis
+`docker compose build backend && docker compose up -d backend`.
+
+Prochaine étape pour supprimer la baisse : réentraîner la taxonomie de C sur **tout** l'ancien train
+(36 317 lignes) plus le nouveau domaine (environ 12 à 14 h de GPU T4, en deux sessions Kaggle).
+
+## 7. Limites
 
 - Les recouvrements d'intentions sont structurels : une même question (« bghit pass internet ») a une
   étiquette ancienne et une nouvelle. Tant que les deux taxonomies coexistent, une partie de l'oubli

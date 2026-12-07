@@ -154,3 +154,20 @@ kb:
     fr: "Si le problème persiste, proposer le service client ou un conseiller."
     ar: "إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار."
     arabizi: "Ila b9a lmochkil, n9ter7ou service client wla conseiller."
+
+# Variantes de taxonomie. « fusion » (variante C) : les intentions nouvelles qui doublent une
+# ancienne prennent l'étiquette ancienne ; les vrais ajouts (19) restent. Motif : sur des messages
+# courants, les doublons faisaient hésiter le modèle (« salam » -> clarification, « bghit nbdel
+# l'offre » -> changer_offre au lieu de change_plan…) et causaient l'oubli des anciens domaines.
+#   python -m darijacare.data.offres --variant fusion --new-share 0.3 --out-dir data/domains/offres_points_pass_fusion
+variants:
+  fusion:
+    merge:
+      acheter_pass_internet: data_pass_buy
+      consommation_restante: check_usage
+      pass_roaming: roaming
+      changer_offre: change_plan
+      lister_offres: plan_offers_info
+      promos_actuelles: promotions_bonus
+      hors_sujet: non_telecom
+      clarification: plan_offers_info

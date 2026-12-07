@@ -6,14 +6,14 @@
       "ok": true,
       "regressions": []
     },
-    "justification": null,
-    "modele": "v5",
+    "justification": "Ajout du domaine Offres, Points, Récompenses et Pass (19 intentions nouvelles, doublons fusionnés) : 79,6 % d'intention sur le nouveau domaine (v5 : 0 %), 19/23 messages courants en darija justes contre 10/23 pour la v5 (anciens domaines 12/12 contre 10/12), aucun chiffre inventé sur les données personnelles. Baisse mesurée sur le test synthétique des anciens domaines : -4,4 points d'intention de bout en bout (docs/offres.md). Retour à la v5 : NLU_MODEL=v5. Validé par l'équipe le 2026-12-07.",
+    "modele": "offres_c",
     "precedent": null,
-    "promu_le": "2026-11-18T22:24:55+00:00",
+    "promu_le": "2026-12-07T15:23:24+00:00",
     "registered_model": "darijacare-nlu",
-    "run_id": "caef31eb265f45c7bb89b8f413e77424",
-    "source": "hf://mballouch/jev-darija-telecom-model@8e694ecf05de3ef6cd9de14317d996d38079af83",
-    "version": 1
+    "run_id": "46e66daf0bf44a39b0d26cd1d57d0577",
+    "source": "hf://local (kaggle oussamabanani/darijacare-retrain-offres-fusion)@offres-c-epoch6",
+    "version": "1"
   },
   "historique": [
     {
@@ -31,6 +31,22 @@
       "run_id": "caef31eb265f45c7bb89b8f413e77424",
       "source": "hf://mballouch/jev-darija-telecom-model@8e694ecf05de3ef6cd9de14317d996d38079af83",
       "version": 1
+    },
+    {
+      "alias": "champion",
+      "comparaison": {
+        "lignes": [],
+        "ok": true,
+        "regressions": []
+      },
+      "justification": "Ajout du domaine Offres, Points, Récompenses et Pass (19 intentions nouvelles, doublons fusionnés) : 79,6 % d'intention sur le nouveau domaine (v5 : 0 %), 19/23 messages courants en darija justes contre 10/23 pour la v5 (anciens domaines 12/12 contre 10/12), aucun chiffre inventé sur les données personnelles. Baisse mesurée sur le test synthétique des anciens domaines : -4,4 points d'intention de bout en bout (docs/offres.md). Retour à la v5 : NLU_MODEL=v5. Validé par l'équipe le 2026-12-07.",
+      "modele": "offres_c",
+      "precedent": null,
+      "promu_le": "2026-12-07T15:23:24+00:00",
+      "registered_model": "darijacare-nlu",
+      "run_id": "46e66daf0bf44a39b0d26cd1d57d0577",
+      "source": "hf://local (kaggle oussamabanani/darijacare-retrain-offres-fusion)@offres-c-epoch6",
+      "version": "1"
     }
   ]
 }

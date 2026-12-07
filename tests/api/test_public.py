@@ -25,10 +25,10 @@ def test_health_and_reference_tables(client: TestClient, engine: Engine) -> None
     body = client.get("/health").json()
     assert body["status"] == "ok" and body["database"] == "ok"
     assert body["qdrant"] == "absent"  # fake assistant without vector store
-    assert body["kb_fiches"] == 75 and len(body["decision_config"]) == 16
+    assert body["kb_fiches"] == 75 + 27 and len(body["decision_config"]) == 16
     with Session(engine) as db:
-        assert db.scalar(select(func.count()).select_from(FicheKB)) == 75 * 3
-        assert db.scalar(select(func.count()).select_from(Chunk)) == 75 * 3 * 5
+        assert db.scalar(select(func.count()).select_from(FicheKB)) == (75 + 27) * 3
+        assert db.scalar(select(func.count()).select_from(Chunk)) == (75 + 27) * 3 * 5
         assert db.scalar(select(func.count()).where(ConfigDecision.active.is_(True))) == 1
 
 
@@ -151,7 +151,7 @@ def test_advisor_button_always_escalates(client: TestClient) -> None:
 
 def test_reference_routes_for_the_interface(client: TestClient) -> None:
     intents = client.get("/intents").json()
-    assert len(intents) == 75 and set(intents[0]["titles"]) == {"fr", "ar", "arabizi"}
+    assert len(intents) == 75 + 27 and set(intents[0]["titles"]) == {"fr", "ar", "arabizi"}
     fiche = client.get("/fiches/KB-balance_check?lang=arabizi").json()
     assert fiche["title"] == "Nchouf solde" and fiche["notice"].startswith("⚠️ Bita9a khayaliya")
     assert len(fiche["sections"]["etapes"]) >= 3 and fiche["version"] == 1
