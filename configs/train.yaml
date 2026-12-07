@@ -147,3 +147,14 @@ retrain_offres_fusion:
   taxonomy: data/domains/offres_points_pass_fusion/telecom_taxonomy.json
   selection: domain_mean
   seeds: [42]
+
+# Variante C sur TOUT l'ancien train (contre l'oubli) : taxonomie de C (94 intentions), 36 317
+# anciennes lignes + 1 085 nouvelles répétées 4 fois (10,7 %). Environ 16 h sur T4 : deux
+# sessions Kaggle (arrêt propre à MAX_HOURS, reprise depuis state.pt).
+#   python -m darijacare.data.offres --variant fusion --all-old --repeat-new 4 --out-dir data/domains/offres_points_pass_full
+retrain_offres_full:
+  start_checkpoint: models/jev-darija-telecom-model
+  data_dir: data/domains/offres_points_pass_full
+  taxonomy: data/domains/offres_points_pass_full/telecom_taxonomy.json
+  selection: domain_mean
+  seeds: [42]

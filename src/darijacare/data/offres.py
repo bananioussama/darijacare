@@ -195,6 +195,8 @@ def build(
     new_share: float | None = None,
     out_dir: str | None = None,
     variant: str | None = None,
+    all_old: bool = False,
+    repeat_new: int = 1,
 ) -> dict[str, Any]:
     """Run every step and write ``out_dir``; returns the manifest."""
     paths = paths or get_paths()
@@ -243,9 +245,12 @@ def build(
     old_train = read_jsonl(paths.processed / "train.jsonl")
     old_val = read_jsonl(paths.processed / "val.jsonl").assign(domain=OLD_DOMAIN)
     share = float(new_share if new_share is not None else cfg["mix"]["new_share"])
-    n_old = round(len(new_fit) * (1 - share) / share)
-    old_fit = sample_old(old_train, n_old, seed)
-    train = pd.concat([new_fit, old_fit], ignore_index=True)
+    if all_old:  # tout l'ancien train (contre l'oubli) ; le nouveau domaine répété repeat_new fois
+        old_fit = old_train.assign(domain=OLD_DOMAIN)
+    else:
+        n_old = round(len(new_fit) * (1 - share) / share)
+        old_fit = sample_old(old_train, n_old, seed)
+    train = pd.concat([*([new_fit] * max(1, repeat_new)), old_fit], ignore_index=True)
     train = train.sample(frac=1.0, random_state=seed).reset_index(drop=True)
     val = pd.concat([old_val, new_val], ignore_index=True)
 
@@ -277,8 +282,9 @@ def build(
         | {"telecom_taxonomy.json": {"sha256": sha256_file(out / "telecom_taxonomy.json")}},
         "train_mix": {
             "new_rows": len(new_fit),
+            "repeat_new": max(1, repeat_new),
             "old_rows": len(old_fit),
-            "new_share": round(len(new_fit) / len(train), 4),
+            "new_share": round(len(new_fit) * max(1, repeat_new) / len(train), 4),
             "old_intents": int(old_fit["intent"].nunique()),
         },
         "val": counts(val, "domain"),
@@ -371,7 +377,14 @@ def main() -> int:
     share = float(args[args.index("--new-share") + 1]) if "--new-share" in args else None
     out_dir = args[args.index("--out-dir") + 1] if "--out-dir" in args else None
     variant = args[args.index("--variant") + 1] if "--variant" in args else None
-    manifest = build(new_share=share, out_dir=out_dir, variant=variant)
+    repeat = int(args[args.index("--repeat-new") + 1]) if "--repeat-new" in args else 1
+    manifest = build(
+        new_share=share,
+        out_dir=out_dir,
+        variant=variant,
+        all_old="--all-old" in args,
+        repeat_new=repeat,
+    )
     shown = {k: v for k, v in manifest.items() if k != "held_out_bases"}
     print(json.dumps(shown, ensure_ascii=False, indent=2))
     return 0

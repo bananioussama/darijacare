@@ -7,7 +7,7 @@ seed: 42
 
 source:
   # Dossier du jeu (generate.py, catalogue.json, output/). Surchargeable par DARIJACARE_OFFRES_DIR.
-  dir: ../../dataset_inwi_offres_points_pass/dataset_inwi_offres_points_pass
+  dir: ../dataset_inwi_offres_points_pass/dataset_inwi_offres_points_pass
   train: output/qa_train.jsonl        # format question / réponse : c'est celui d'un classifieur
   test: output/qa_test.jsonl          # test fourni : gardé tel quel, jamais vu à l'entraînement
   catalogue: catalogue.json           # variables {…} : servies par le RAG, pas apprises
