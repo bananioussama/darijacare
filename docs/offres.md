@@ -4,10 +4,11 @@ Extension de DarijaCare à un nouveau domaine, à partir du jeu inwi « Offres, 
 et Pass » (1 485 questions-réponses synthétiques, 27 intentions, 3 écritures : darija en lettres
 arabes, arabizi, français). Toutes les mesures portent sur des données synthétiques.
 
-> **Modèle servi depuis le 2026-12-07 : la variante C (`offres_c`)**, promue par l'équipe avec une
-> justification écrite (`reports/nlu/registry.json`) malgré une baisse de 4,4 points sur le test
-> synthétique des anciens domaines. Retour à la v5 : `NLU_MODEL=v5` dans `.env`, puis
-> `docker compose up -d backend` (section 6).
+> **Modèle servi depuis le 2026-12-08 : version finale `offres_full`** (taxonomie de C,
+> ré-entraînée sur **tout** l'ancien train + le nouveau domaine, section 7). Anciens domaines 91,0 %
+> (v5 : 89,6 %), nouveau domaine 77,4 % (92,5 % avec équivalences), 20/23 messages courants justes.
+> Promotion sans régression dans le registre (`reports/nlu/registry.json`). Retour à C ou à la v5 :
+> `NLU_MODEL=offres_c` (ou `v5`) dans `.env`, puis `docker compose up -d backend`.
 
 ## 1. Choix de conception
 
@@ -56,8 +57,9 @@ python -m darijacare.rag.cli generate-kb && python -m darijacare.rag.cli validat
 - `src/darijacare/rag/catalogue.py` remplit les variables au moment de la réponse. **Une valeur
   absente n'est jamais inventée** : `{NOM_APP}` et `{NOM_PROGRAMME_FIDELITE}` prennent une formulation
   neutre (« l'application officielle »), toute autre variable vide retire sa ligne, et la réponse se
-  termine alors par un renvoi vers l'application ou le service client. `catalogue.json` est vide
-  aujourd'hui : il suffit de le remplir pour que prix et codes apparaissent, sans ré-entraîner.
+  termine alors par un renvoi vers l'application ou le service client. `catalogue.json` contient
+  aujourd'hui 73 valeurs **synthétiques et fictives** (2026-12-07) ; les valeurs officielles s'y
+  mettent sans ré-entraîner.
 - Décision : `hors_sujet` suit la règle 4 (hors périmètre), `clarification` la règle 6 (la fiche pose
   les questions : prépayé ou forfait, besoin, budget).
 - L'index vectoriel (Qdrant) doit être reconstruit (`make rag-index`) pour inclure ces fiches ; tant que
@@ -168,7 +170,7 @@ sont déclarés dans `configs/train.yaml` (`offres_a`, `offres_b`, empreintes v�
 d'anciennes lignes encore (tout le train), ou fusionner les intentions qui se recouvrent
 (`loyalty_points` ↔ intentions points, `data_pass_buy` ↔ `acheter_pass_internet`).
 
-## 6. Variante C (doublons fusionnés) — modèle servi
+## 6. Variante C (doublons fusionnés) — servie du 2026-12-07 au 2026-12-08
 
 Sur des messages courants en darija, A et B hésitaient entre intentions en double (« salam » →
 `clarification`, « bghit nbdel l'offre » → `changer_offre` au lieu de `change_plan`). La variante C
@@ -209,14 +211,55 @@ compréhension des messages courants ; la justification est enregistrée sur la 
 **Retour à la v5** : `NLU_MODEL=v5` dans `.env` et `serving_model: v5`, puis
 `docker compose build backend && docker compose up -d backend`.
 
-Prochaine étape pour supprimer la baisse : réentraîner la taxonomie de C sur **tout** l'ancien train
-(36 317 lignes) plus le nouveau domaine (environ 12 à 14 h de GPU T4, en deux sessions Kaggle).
+La baisse est supprimée par la version finale (section 7).
 
-## 7. Limites
+## 7. Version finale `offres_full` (tout l'ancien train) — modèle servi
+
+Même taxonomie que C (94 intentions, doublons fusionnés), mais **tout** l'ancien train (36 317 lignes)
+plus le nouveau domaine répété 4 fois (1 085 × 4), soit 40 657 lignes ; mêmes hyperparamètres, départ
+de la v5, sélection `domain_mean`. 9 époques de 2 h 05 à 2 h 10 sur Kaggle T4, en deux sessions
+(`darijacare-retrain-offres-full` : époques 1 à 5, arrêt à 10,8 h ; `-s2` : reprise depuis
+`state.pt`, époques 6 à 9). Époque 7 retenue (validation : anciens 96,2 %, nouveau 74,1 %).
+Poids : `models/retrain_offres_full/seed42/best`, sha256 `cbd12f6f…`.
+
+```bash
+python -m darijacare.data.offres --variant fusion --all-old --repeat-new 4 --out-dir data/domains/offres_points_pass_full
+python -m darijacare.nlu.eval_offres --model offres-full-seed42 --checkpoint models/retrain_offres_full/seed42/best     --data-dir data/domains/offres_points_pass_full --variant fusion
+```
+
+| Mesure (%) | v5 | C | **Finale** |
+|---|---|---|---|
+| Anciens domaines : intention de bout en bout | 89,6 | 85,2 | **91,0** |
+| Anciens : F1 macro de l'intention | 89,5 | 76,5 | **90,9** |
+| Anciens : arabe / arabizi / mixte | 89,7 / 88,7 / 90,5 | 87,2 / 82,2 / 83,8 | **91,7 / 89,4 / 91,0** |
+| Anciens messages envoyés vers la nouvelle catégorie | 0 | 22 | **0** |
+| Nouveau domaine : intention de bout en bout | 0,0 | **79,6** | 77,4 |
+| Nouveau : avec équivalences | 71,3 | 89,1 | **92,5** |
+| Nouveau : darija / arabizi / fr | 0 / 0 / 0 | **81,0** / 74,4 / **84,0** | 73,0 / **80,0** / 80,0 |
+| Données personnelles : renvoi app/code (catalogue actuel) | 97,5 | **97,5** | 85,0 |
+| Données personnelles : aucun chiffre inventé | 100 | 100 | 100 |
+| **Messages courants (23)** | 10/23 | 19/23 | **20/23** |
+
+McNemar (anciens domaines) : finale contre C p = 1,6e-10 (84 messages justes seulement avec la
+finale, 20 seulement avec C) ; finale contre v5 +1,4 point. Nouveau domaine : −2,3 points contre C,
+**non significatif** (p = 0,096). Rapports : `reports/nlu/offres/comparaison_offres-fusion-seed42_offres-full-seed42.md`
+et `comparaison_v5_offres-full-seed42.md`.
+
+Erreurs restantes : `solde_points` (33 %) souvent pris pour `expiration_points` ou `loyalty_points` ;
+`recommander_budget` (0 %) répondu par les prix des pass ou hors sujet ; sur les messages courants,
+« ch7al taman pass 10 giga » → `data_pass_buy`, « ch7al 3andi men point » → `loyalty_points`,
+« 3andi 50dh achno n9der nchri » → `prix_pass` (réponses proches, sans chiffre inventé). Les 6 réponses
+« données personnelles » sans renvoi vers l'application viennent d'un seul groupe de paraphrases
+(`solde_points` en arabizi → `expiration_points`).
+
+**Promotion** (2026-12-08) : aucune régression contre C au registre (tolérance 1 point) ; justification
+enregistrée. Dans `.env` : `NLU_MODEL=offres_full` ; `serving_model: offres_full`.
+
+## 8. Limites
 
 - Les recouvrements d'intentions sont structurels : une même question (« bghit pass internet ») a une
   étiquette ancienne et une nouvelle. Tant que les deux taxonomies coexistent, une partie de l'oubli
   « strict » n'est qu'un changement d'étiquette (voir les scores avec équivalences).
 - Données synthétiques, une seule graine, petits effectifs par intention dans le nouveau domaine.
-- `catalogue.json` est vide : les réponses actuelles renvoient vers l'application et le service client
-  sans prix ni code.
+- `catalogue.json` contient des valeurs **synthétiques et fictives** (prix, codes USSD, noms de pass),
+  marquées par `_avertissement` : à remplacer par les valeurs officielles avant tout usage réel.

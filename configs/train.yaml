@@ -44,8 +44,8 @@ published_models:
       by_script: {arabic: 84.8, arabizi: 82.9, mixed: 86.5}
 
   # Domaine « Offres, Points, Récompenses et Pass » (docs/offres.md) : 13 catégories / 102 intentions,
-  # entraînés depuis la v5 sur Kaggle (graine 42). Disponibles, NON servis (serving_model reste v5) :
-  # NLU_MODEL=offres_b pour les essayer. « published » = NOS mesures au test officiel ancien.
+  # entraînés depuis la v5 sur Kaggle (graine 42). Servi : offres_full (serving_model, plus bas) ; les autres
+  # restent disponibles (NLU_MODEL=offres_c ...). « published » = NOS mesures au test officiel ancien.
   offres_a:
     path: models/retrain_offres/seed42/best
     repo: local (kaggle oussamabanani/darijacare-retrain-offres)
@@ -76,9 +76,19 @@ published_models:
       intent_end_to_end: 85.2
       category_acc: 90.1
       by_script: {arabic: 87.2, arabizi: 82.2, mixed: 83.8}
+  offres_full:
+    path: models/retrain_offres_full/seed42/best
+    repo: local (kaggle oussamabanani/darijacare-retrain-offres-full + -s2, reprise)
+    revision: offres-full-epoch7
+    weights_sha256: cbd12f6f7fc44e7d9e12bf97b741fbc30664253a94aa1113d5809c5b8f49807e
+    trained_on: "40 657 messages : tous les anciens (36 317) + nouveau domaine ×4 (doublons fusionnés, taxonomie de C), époque 7/9"
+    published:
+      intent_end_to_end: 91.0
+      category_acc: 93.9
+      by_script: {arabic: 91.7, arabizi: 89.4, mixed: 91.0}
 
 reproduction_tolerance_points: 1.0
-serving_model: offres_c   # promu le 2026-12-07 avec justification (reports/nlu/registry.json) ; retour : v5
+serving_model: offres_full   # promu le 2026-12-08 (reports/nlu/registry.json) ; retour : offres_c ou v5
 
 calibration:
   per_script: true

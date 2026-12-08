@@ -18,10 +18,11 @@ sur des données synthétiques.
 >   [docs/securite.md](docs/securite.md), [docs/deploiement.md](docs/deploiement.md)) : faite,
 >   en attente de validation ;
 > - **nouveau domaine « Offres, Points, Récompenses et Pass »** (27 intentions, 27 fiches
->   « catalogue » remplies depuis `catalogue.json`) : trois modèles entraînés ; la variante C
->   (`offres_c`, doublons fusionnés, 94 intentions) est **servie depuis le 2026-12-07**, promue avec
->   justification ; retour à la v5 en une ligne ([docs/offres.md](docs/offres.md)) ;
-> - en attente côté équipe : le ré-entraînement complet sur GPU T4, la relecture des 75 fiches
+>   « catalogue » remplies depuis `catalogue.json`, valeurs synthétiques fictives) : **version finale
+>   `offres_full` servie depuis le 2026-12-08** (94 intentions, ré-entraînée sur tout l'ancien train) :
+>   anciens domaines 91,0 % (v5 : 89,6 %), nouveau domaine 77,4 %, 20/23 messages courants
+>   ([docs/offres.md](docs/offres.md)) ;
+> - en attente côté équipe : la relecture des 75 fiches
 >   (fictives, en français, darija et arabizi) et la rédaction du jeu gold
 >   ([docs/gold.md](docs/gold.md)).
 
@@ -115,7 +116,7 @@ Réseaux, sondes de santé, variables `.env` et dépannage :
 ## Décision et RAG (Phase 3)
 
 ```
-message ─► garde d'entrée ─► NLU (v5) ─► politique (7 règles ordonnées) ─► réponse
+message ─► garde d'entrée ─► NLU (offres_full) ─► politique (7 règles ordonnées) ─► réponse
                                               │                              ▲
                                               └─ règle 7 : recherche filtrée ┘
                                                  (BGE-M3 dense + creux, Qdrant, RRF)
