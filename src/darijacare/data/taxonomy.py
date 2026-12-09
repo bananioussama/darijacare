@@ -49,7 +49,11 @@ def load_taxonomy(path: Path) -> Taxonomy:
     Raises:
         ValueError: if an intent appears in two categories or a section is missing.
     """
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    return taxonomy_from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+
+def taxonomy_from_dict(raw: dict[str, Any]) -> Taxonomy:
+    """Same as :func:`load_taxonomy`, from an already parsed mapping."""
     categories: dict[str, list[str]] = {}
     intent_desc: dict[str, str] = {}
     cat_desc: dict[str, str] = {}

@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     rate_limit_chat_per_minute: int = 30
     rate_limit_login_per_minute: int = 5
+    rate_limit_register_per_minute: int = 3
+    """Customer account creations per minute and per address."""
+    client_ttl_hours: int = 24
+    """Customer account tokens (``POST /clients/login``)."""
 
     def sqlalchemy_url(self) -> str:
         """SQLAlchemy URL of the database (``psycopg`` driver for PostgreSQL)."""

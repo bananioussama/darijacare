@@ -44,16 +44,22 @@ Le conteneur de l'API est prévu en Phase 6, avec nginx et l'interface.
 | `POST /feedback` | jeton de session | « Utile » / « Corriger », sur ses propres messages (F-UI-04) |
 | `GET /intents` | libre | les 75 intentions, leur catégorie et les titres des fiches (liste « Corriger », Phase 5) |
 | `GET /fiches/{id}?lang=fr\|ar\|arabizi` | libre | une fiche (fictive) dans une langue : ce que cite une source (F-UI-03) |
-| `POST /auth/login` | libre, limité | connexion du personnel : jeton de 15 minutes |
-| `GET /auth/me` | personnel | compte connecté |
-| `GET /escalades` | conseiller, admin (lecture) | file triée par priorité puis par arrivée (F-UI-06) |
-| `GET /escalades/{id}` | conseiller, admin (lecture) | dossier : message, analyse NLU, fiche proposée, historique |
-| `PATCH /escalades/{id}` | conseiller | `prendre`, puis `cloturer` (avec correction d'intention éventuelle) |
-| `GET /analytics/summary` | ml, admin | volume, taux d'escalade, latence, répartitions, feedback |
-| `GET /analytics/escalades` | conseiller, ml, admin | file par statut et par niveau (vue limitée des conseillers) |
-| `GET /feedback/export` | ml, admin | corrections d'intention, pour enrichir le jeu gold |
-| `GET /kb/fiches`, `GET /models`, `GET /config/decision` | ml, admin | fiches, versions du modèle et évaluations, configuration active |
-| `GET /admin/users`, `POST /admin/users` | admin | comptes du personnel |
+| `POST /clients/register` | libre, limité | création d'un **compte client** (identifiant, mot de passe de 8 caractères au moins) ; renvoie un jeton de compte (24 h) |
+| `POST /clients/login` | libre, limité | connexion du client : jeton de compte (24 h) |
+| `GET /clients/me` | jeton de compte | compte connecté |
+| `GET /clients/me/conversations` | jeton de compte | les conversations **du compte**, la plus récente d'abord (aperçu, nombre de messages) |
+| `POST /clients/me/sessions` | jeton de compte | ouvre une conversation gardée dans le compte ; renvoie un jeton de session |
+| `POST /clients/me/conversations/{id}/session` | jeton de compte | jeton de session pour relire ou poursuivre **une de ses** conversations (404 pour celle d'un autre) |
+| `POST /auth/login` | libre, limité | connexion de l'**administrateur** : jeton de 15 minutes |
+| `GET /auth/me` | admin | compte connecté |
+| `GET /escalades` | admin | file triée par priorité puis par arrivée (F-UI-06) |
+| `GET /escalades/{id}` | admin | dossier : message, analyse NLU, fiche proposée, historique |
+| `PATCH /escalades/{id}` | admin | `prendre`, puis `cloturer` (avec correction d'intention éventuelle) |
+| `GET /analytics/summary`, `GET /analytics/escalades` | admin | volume, taux d'escalade, latence, répartitions, feedback ; file par statut et par niveau |
+| `GET /feedback/export` | admin | corrections d'intention, pour enrichir le jeu gold |
+| `GET /kb/fiches`, `GET /models`, `GET /config/decision` | admin | fiches, versions du modèle et évaluations, configuration active |
+| `GET /admin/users`, `POST /admin/users` | admin | comptes administrateurs |
+| `GET /admin/clients` | admin | comptes clients et nombre de conversations (jamais le contenu des messages) |
 
 Les contrats (schémas Pydantic) sont publiés par FastAPI sur `/openapi.json` et `/docs`.
 
@@ -83,8 +89,9 @@ progressif. Avec la génération par LLM (option non activée), les morceaux sui
 
 | Classe du cahier | Table | Remarques |
 |---|---|---|
-| Utilisateur | `utilisateur` | personnel seulement (conseiller, ml, admin) ; hachage Argon2id ; les clients restent anonymes |
-| Conversation | `conversation` | `session_id` aléatoire ; statut ouverte / escaladee / close ; état « clarification en attente » (règle 5) |
+| Utilisateur | `utilisateur` | personnel : **administrateurs seulement** depuis la migration `0003` (les rôles conseiller et ml sont supprimés) ; hachage Argon2id |
+| Client | `client` | compte créé par le client (migration `0003`) ; hachage Argon2id ; garde ses conversations |
+| Conversation | `conversation` | `session_id` aléatoire ; `client_id` = compte propriétaire (vide sans compte) ; statut ouverte / escaladee / close ; état « clarification en attente » (règle 5) |
 | Message | `message` | texte **masqué**, écriture, intention, catégorie, produit, urgence, needs_human, confiance, `model_version`, `decision_config_id`, règle et action, analyse complète, réponse, sources, fiche proposée, latences |
 | Feedback | `feedback` | 0..1 par message ; note `utile` / `a_corriger`, intention corrigée, commentaire masqué, auteur client ou conseiller |
 | Escalade | `escalade` | 0..1 par conversation ; numéro de dossier, priorité (score, niveau, contributions), motif, statut nouveau → en_cours → cloture, conseiller, résumé |
@@ -122,6 +129,12 @@ vérifie qu'Alembic ne détecte aucune différence entre la migration et les mod
 - Ils sont vérifiés côté serveur à chaque requête, selon le Tableau 14.
 - Le compte est relu en base : un compte désactivé ou un rôle modifié prend effet tout de suite.
 
+**Comptes clients**
+- Le client crée lui-même son compte (`POST /clients/register`) ; il n'y a plus d'inscription du personnel : les administrateurs sont créés en ligne de commande ou par un autre administrateur.
+- Le jeton de **compte** ne lit jamais les messages : il liste les conversations du compte et délivre un jeton de **session** pour l'une d'elles. Le chat, l'historique et les retours fonctionnent ensuite comme pour toute session.
+- Isolation : un compte ne voit que ses conversations ; la conversation d'un autre compte répond 404, comme une conversation inconnue. Un jeton de compte n'ouvre aucune route du personnel (403).
+- Garde-fous : 3 créations de compte par minute et par adresse ; connexion limitée comme celle du personnel, même temps de réponse que le compte existe ou non ; journaux sans identifiant ni mot de passe.
+
 **Exposition**
 - Limitation de débit par adresse : 30 messages par minute ; 5 tentatives de connexion par minute.
   Derrière le frontal nginx (Phase 6), l'adresse vient de `X-Forwarded-For`, accepté seulement
@@ -144,7 +157,7 @@ vérifie qu'Alembic ne détecte aucune différence entre la migration et les mod
 | Un seul processus | Les modèles sont en mémoire, un appel au modèle à la fois. La limitation de débit de l'API est en mémoire ; nginx en applique une seconde, commune à tous les processus. |
 | Modèle servi | `GET /models` donne aussi `mlflow_run` : le run d'évaluation du modèle quand il est le champion du registre MLflow (`reports/nlu/registry.json`, voir [qualite.md](qualite.md) §7). |
 | Qdrant | L'API utilise le serveur, avec réutilisation des connexions (voir [rag.md](rag.md) §2) : le mode local n'accepte qu'un processus. |
-| Comptes | Le premier compte admin se crée en ligne de commande. Le mot de passe est demandé ou lu dans `DARIJACARE_NEW_PASSWORD`, jamais passé en argument. Ensuite, `POST /admin/users`. |
+| Comptes | Le premier compte admin se crée en ligne de commande. Le mot de passe est demandé ou lu dans `DARIJACARE_NEW_PASSWORD`, jamais passé en argument. Ensuite, `POST /admin/users`, ou l'inscription du personnel (`POST /auth/register`) validée par un administrateur. |
 
 ## 7. Tests et mesures
 

@@ -102,7 +102,7 @@ def test_migrations_match_the_models(migrated: str) -> None:
             version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
     finally:
         engine.dispose()
-    assert diff == [] and version == "0001"
+    assert diff == [] and version == "0003"  # 0003 : comptes clients
 
 
 def test_qdrant_indexing_is_idempotent(qdrant_url: str) -> None:
@@ -155,15 +155,15 @@ def test_full_journey(migrated: str, qdrant_url: str) -> None:
             with Session(engine) as db:
                 db.add(
                     Utilisateur(
-                        username="conseiller1",
+                        username="admin1",
                         password_hash=hash_password("mot-de-passe-de-test-123"),
-                        role="conseiller",
+                        role="admin",
                     )
                 )
                 db.commit()
             login = c.post(
                 "/auth/login",
-                json={"username": "conseiller1", "password": "mot-de-passe-de-test-123"},
+                json={"username": "admin1", "password": "mot-de-passe-de-test-123"},
             )
             token = login.json()["access_token"]
             queue = c.get("/escalades", headers=auth(token)).json()
@@ -177,7 +177,7 @@ def test_full_journey(migrated: str, qdrant_url: str) -> None:
         with Session(engine) as db:
             assert db.scalar(select(func.count()).select_from(Message)) == 2
             assert db.scalar(select(Escalade.status)) == "cloture"
-            assert db.scalar(select(func.count()).select_from(FicheKB)) == 225
+            assert db.scalar(select(func.count()).select_from(FicheKB)) == (75 + 27) * 3
             assert db.scalar(select(func.count()).select_from(ChunkRow)) == len(chunks)
             stored = db.scalars(select(Message.text)).all()
             assert all("0612345678" not in t for t in stored)

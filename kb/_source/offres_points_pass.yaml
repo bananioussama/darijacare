@@ -1,0 +1,1032 @@
+# Source des fiches du domaine Offres, Points, Récompenses et Pass (statut catalogue).
+# Générée par « python -m darijacare.data.offres kb » depuis le jeu inwi et
+# configs/offres.yaml : ne pas modifier à la main (modifier la source puis régénérer).
+acheter_pass_internet:
+  status: catalogue
+  title_ar: نشري باص ديال الأنترنت
+  objet_ar: بغيت نشري باص ديال الأنترنت
+  etapes_ar:
+  - 'باش تشري باص ديال الأنترنت عندك جوج طرق:'
+  - 1. دير {CODE_USSD_PASS_INTERNET} من التيليفون ديالك وتبع الخطوات.
+  - 2. ولا دخل للتطبيق {NOM_APP}، ختار "Pass" من بعد "Internet".
+  - غادي توصلك رسالة SMS ملي يتفعل الباص.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Nchri pass dyal l'internet
+  objet_arabizi: bghit nchri pass dyal l'internet
+  etapes_arabizi:
+  - 'Bach tchri pass dyal l''internet 3andek jouj tor9:'
+  - 1. Dir {CODE_USSD_PASS_INTERNET} mn telephone dyalek w tba3 les étapes.
+  - 2. Wla dkhel l'application {NOM_APP}, khtar "Pass" mn ba3d "Internet".
+  - Ghadi twselek SMS mli yt activa l pass.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Acheter un pass internet
+  objet_fr: Je veux acheter un pass internet
+  etapes_fr:
+  - 'Pour acheter un pass internet, vous avez deux options :'
+  - 1. Composez {CODE_USSD_PASS_INTERNET} depuis votre téléphone et suivez les étapes.
+  - 2. Ou ouvrez l'application {NOM_APP}, puis choisissez « Pass » > « Internet ».
+  - Vous recevrez un SMS de confirmation dès que le pass est activé.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+prix_pass:
+  status: catalogue
+  title_ar: الأثمنة ديال الباصات ديال الأنترنت
+  objet_ar: شحال كيسوى باص الأنترنت؟
+  etapes_ar:
+  - 'هادو هوما الباصات ديال الأنترنت لي كاينين دابا:'
+  - '- {NOM_PASS_1}: {PRIX_PASS_1} درهم، {VOLUME_PASS_1}، صالح {VALIDITE_PASS_1}'
+  - '- {NOM_PASS_2}: {PRIX_PASS_2} درهم، {VOLUME_PASS_2}، صالح {VALIDITE_PASS_2}'
+  - '- {NOM_PASS_3}: {PRIX_PASS_3} درهم، {VOLUME_PASS_3}، صالح {VALIDITE_PASS_3}'
+  - باش تشري واحد منهم دير {CODE_USSD_PASS_INTERNET}.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: L2atmina dyal les pass internet
+  objet_arabizi: chno homa les pass li kaynin w b ch7al?
+  etapes_arabizi:
+  - 'Hado homa les pass internet li kaynin daba:'
+  - '- {NOM_PASS_1}: {PRIX_PASS_1}dh, {VOLUME_PASS_1}, sala7 {VALIDITE_PASS_1}'
+  - '- {NOM_PASS_2}: {PRIX_PASS_2}dh, {VOLUME_PASS_2}, sala7 {VALIDITE_PASS_2}'
+  - '- {NOM_PASS_3}: {PRIX_PASS_3}dh, {VOLUME_PASS_3}, sala7 {VALIDITE_PASS_3}'
+  - Bach tchri wa7ed menhom dir {CODE_USSD_PASS_INTERNET}.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Prix des pass internet
+  objet_fr: Combien coûte le pass internet ?
+  etapes_fr:
+  - 'Voici les pass internet disponibles actuellement :'
+  - '- {NOM_PASS_1} : {PRIX_PASS_1} DH, {VOLUME_PASS_1}, valable {VALIDITE_PASS_1}'
+  - '- {NOM_PASS_2} : {PRIX_PASS_2} DH, {VOLUME_PASS_2}, valable {VALIDITE_PASS_2}'
+  - '- {NOM_PASS_3} : {PRIX_PASS_3} DH, {VOLUME_PASS_3}, valable {VALIDITE_PASS_3}'
+  - Pour en acheter un, composez {CODE_USSD_PASS_INTERNET}.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+pass_non_active:
+  status: catalogue
+  title_ar: شريت الباص وما خدامش
+  objet_ar: شريت باص والأنترنت ما خدامش
+  etapes_ar:
+  - 'سمح لينا على هاد المشكل. جرب هاد الخطوات:'
+  - 1. شوف واش توصلتي بـ SMS ديال التفعيل.
+  - 2. تأكد بلي "Données mobiles" مشعلين فالتيليفون.
+  - 3. طفي التيليفون وشعلو، ولا دير Mode avion وطفيه.
+  - 4. شوف الرصيد ديال الباص ب {CODE_USSD_CONSO}.
+  - إيلا بقا المشكل، تاصل بخدمة الزبناء على {NUMERO_SERVICE_CLIENT} باش يشوفو ليك الحساب ديالك.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Chrit l pass w ma khdamch
+  objet_arabizi: chrit pass w l'internet ma khdamch
+  etapes_arabizi:
+  - 'Sme7 lina 3la had l mochkil. Jarreb had les étapes:'
+  - 1. Chouf wach twselti b SMS dyal l'activation.
+  - 2. T2ekked belli "Données mobiles" mch3lin f telephone.
+  - 3. Tfi telephone w ch3lo, wla dir mode avion w tfih.
+  - 4. Chouf solde dyal l pass b {CODE_USSD_CONSO}.
+  - Ila b9a l mochkil, tasel b service client 3la {NUMERO_SERVICE_CLIENT} bach ychoufo lik compte dyalek.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Pass acheté mais non actif
+  objet_fr: J'ai acheté un pass mais internet ne marche pas
+  etapes_fr:
+  - 'Désolé pour ce désagrément. Essayez ces étapes :'
+  - 1. Vérifiez si vous avez reçu le SMS d'activation.
+  - 2. Assurez-vous que les « Données mobiles » sont activées.
+  - 3. Redémarrez votre téléphone, ou activez puis désactivez le mode avion.
+  - 4. Consultez le solde de votre pass avec {CODE_USSD_CONSO}.
+  - Si le problème persiste, contactez le service client au {NUMERO_SERVICE_CLIENT} pour qu'ils vérifient votre compte.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+pass_reseaux_sociaux:
+  status: catalogue
+  title_ar: باص ديال الريزو سوسيو
+  objet_ar: بغيت باص غير للريزو سوسيو
+  etapes_ar:
+  - 'إيه، كاين {NOM_PASS_SOCIAL} ب {PRIX_PASS_SOCIAL} درهم، صالح {VALIDITE_PASS_SOCIAL}. كيخدم مع: {APPS_PASS_SOCIAL}.'
+  - باش تشريه دير {CODE_USSD_PASS_SOCIAL}.
+  - 'رد البال: هاد الباص كيخدم غير مع هاد التطبيقات، المواقع الأخرى كتحسب من الأنترنت العادي.'
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Pass dyal les réseaux sociaux
+  objet_arabizi: wach kayn pass dyal whatsapp w facebook?
+  etapes_arabizi:
+  - 'Ah, kayn {NOM_PASS_SOCIAL} b {PRIX_PASS_SOCIAL}dh, sala7 {VALIDITE_PASS_SOCIAL}. Kaykhdem m3a: {APPS_PASS_SOCIAL}.'
+  - Bach tchrih dir {CODE_USSD_PASS_SOCIAL}.
+  - 'Redd lbal: had l pass kaykhdem ghir m3a had les applications, les sites lokhrin kayt7esbo mn l''internet 3adi.'
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Pass réseaux sociaux
+  objet_fr: Est-ce qu'il y a un pass pour WhatsApp et Facebook ?
+  etapes_fr:
+  - 'Oui, il y a le {NOM_PASS_SOCIAL} à {PRIX_PASS_SOCIAL} DH, valable {VALIDITE_PASS_SOCIAL}. Il fonctionne avec : {APPS_PASS_SOCIAL}.'
+  - Pour l'acheter, composez {CODE_USSD_PASS_SOCIAL}.
+  - 'Attention : ce pass ne couvre que ces applications, les autres sites sont décomptés de votre internet normal.'
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+pass_roaming:
+  status: catalogue
+  title_ar: باص ديال برا (الرومينغ)
+  objet_ar: كاين باص ديال الرومينغ؟
+  etapes_ar:
+  - 'باش تخدم السيم ديالك فالخارج:'
+  - 1. تأكد بلي الرومينغ مفعل عندك ({CODE_ACTIVATION_ROAMING}).
+  - 2. شري {NOM_PASS_ROAMING} ب {PRIX_PASS_ROAMING} درهم، صالح {VALIDITE_PASS_ROAMING} ف {PAYS_PASS_ROAMING}، بالكود {CODE_USSD_PASS_ROAMING}.
+  - 3. فالتيليفون، شعل "Itinérance des données" فالإعدادات.
+  - إيلا بقا ما خدامش، تاصل بخدمة الزبناء على {NUMERO_SERVICE_CLIENT_ETRANGER}.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Pass dyal berra (roaming)
+  objet_arabizi: ghadi nsafer l france, chno nchri bach tkhdem lia la puce?
+  etapes_arabizi:
+  - 'Bach tkhdem la puce dyalek f l''étranger:'
+  - 1. T2ekked belli roaming m activé 3andek ({CODE_ACTIVATION_ROAMING}).
+  - 2. Chri {NOM_PASS_ROAMING} b {PRIX_PASS_ROAMING}dh, sala7 {VALIDITE_PASS_ROAMING} f {PAYS_PASS_ROAMING}, b l code {CODE_USSD_PASS_ROAMING}.
+  - 3. F telephone, ch3el "Itinérance des données" f les paramètres.
+  - Ila b9a ma khdamch, tasel b service client 3la {NUMERO_SERVICE_CLIENT_ETRANGER}.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Pass pour l'étranger (roaming)
+  objet_fr: Je pars en France, que dois-je acheter pour utiliser ma puce ?
+  etapes_fr:
+  - 'Pour utiliser votre puce à l''étranger :'
+  - 1. Vérifiez que le roaming est activé ({CODE_ACTIVATION_ROAMING}).
+  - 2. Achetez le {NOM_PASS_ROAMING} à {PRIX_PASS_ROAMING} DH, valable {VALIDITE_PASS_ROAMING} dans {PAYS_PASS_ROAMING}, avec le code {CODE_USSD_PASS_ROAMING}.
+  - 3. Sur votre téléphone, activez « Itinérance des données » dans les paramètres.
+  - Si cela ne fonctionne toujours pas, contactez le service client au {NUMERO_SERVICE_CLIENT_ETRANGER}.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+pass_appels:
+  status: catalogue
+  title_ar: باص ديال المكالمات
+  objet_ar: بغيت باص ديال المكالمات
+  etapes_ar:
+  - 'عندك {NOM_PASS_APPELS} ب {PRIX_PASS_APPELS} درهم: {MINUTES_PASS_APPELS} صالحين {VALIDITE_PASS_APPELS}، {RESEAUX_PASS_APPELS}.'
+  - باش تشريه دير {CODE_USSD_PASS_APPELS}.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Pass dyal les appels
+  objet_arabizi: kayn chi pass bach n3eyet l ga3 les réseaux?
+  etapes_arabizi:
+  - '3andek {NOM_PASS_APPELS} b {PRIX_PASS_APPELS}dh: {MINUTES_PASS_APPELS} sal7in {VALIDITE_PASS_APPELS}, {RESEAUX_PASS_APPELS}.'
+  - Bach tchrih dir {CODE_USSD_PASS_APPELS}.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Pass appels
+  objet_fr: Je veux un pass appels
+  etapes_fr:
+  - 'Vous avez le {NOM_PASS_APPELS} à {PRIX_PASS_APPELS} DH : {MINUTES_PASS_APPELS} valables {VALIDITE_PASS_APPELS}, {RESEAUX_PASS_APPELS}.'
+  - Pour l'acheter, composez {CODE_USSD_PASS_APPELS}.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+cumul_pass:
+  status: catalogue
+  title_ar: نجمع جوج باصات
+  objet_ar: إيلا شريت جوج باصات واش كيتزادو على بعضياتهم؟
+  etapes_ar:
+  - إيه تقدر تشري باص جديد واخا الباص القديم باقي خدام. {REGLE_CUMUL_PASS}
+  - باش تتأكد من الرصيد الجديد، دير {CODE_USSD_CONSO} من بعد الشرا.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Njme3 jouj pass
+  objet_arabizi: ila chrit jouj pass wach kaytzadou 3la ba3dyathom?
+  etapes_arabizi:
+  - Ah t9der tchri pass jdid wakha l pass l9dim ba9i khdam. {REGLE_CUMUL_PASS}
+  - Bach tt2ekked mn solde jdid, dir {CODE_USSD_CONSO} mn ba3d ma tchri.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Cumuler deux pass
+  objet_fr: Si j'achète deux pass, est-ce qu'ils se cumulent ?
+  etapes_fr:
+  - Oui, vous pouvez acheter un nouveau pass même si l'ancien est encore actif. {REGLE_CUMUL_PASS}
+  - Pour vérifier votre nouveau solde, composez {CODE_USSD_CONSO} après l'achat.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+renouvellement_auto:
+  status: catalogue
+  title_ar: التجديد الأوتوماتيكي ديال الباص
+  objet_ar: كيفاش نوقف التجديد الأوتوماتيكي ديال الباص؟
+  etapes_ar:
+  - 'تقدر تتحكم فالتجديد الأوتوماتيكي:'
+  - '- باش توقفو: دير {CODE_USSD_STOP_RENOUVELLEMENT} ولا من التطبيق {NOM_APP} > "Mes pass".'
+  - '- باش تفعلو: ملي تشري الباص، ختار "Renouvellement automatique".'
+  - ملي يكون مفعل، كيتجدد الباص بوحدو إيلا كان عندك رصيد كافي.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Tajdid automatique dyal l pass
+  objet_arabizi: kifach nw9ef renouvellement automatique dyal l pass?
+  etapes_arabizi:
+  - 'T9der tt7akem f renouvellement automatique:'
+  - '- Bach tw9fo: dir {CODE_USSD_STOP_RENOUVELLEMENT} wla mn l''application {NOM_APP} > "Mes pass".'
+  - '- Bach t activih: mli tchri l pass, khtar "Renouvellement automatique".'
+  - Mli ykoun activé, kayt jedded l pass bou7do ila kan 3andek solde kafi.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Renouvellement automatique d'un pass
+  objet_fr: Comment désactiver le renouvellement automatique du pass ?
+  etapes_fr:
+  - 'Vous pouvez gérer le renouvellement automatique :'
+  - '- Pour le désactiver : composez {CODE_USSD_STOP_RENOUVELLEMENT} ou passez par l''application {NOM_APP} > « Mes pass ».'
+  - '- Pour l''activer : choisissez « Renouvellement automatique » lors de l''achat du pass.'
+  - Quand il est actif, le pass se renouvelle seul si votre solde est suffisant.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+consommation_restante:
+  status: catalogue
+  title_ar: شحال بقا ليا فالباص
+  objet_ar: شحال بقا ليا من الأنترنت؟
+  etapes_ar:
+  - 'ما عنديش الوصول للحساب ديالك، ولكن تقدر تشوف شحال بقا ليك ساهل:'
+  - '- دير {CODE_USSD_CONSO}'
+  - '- ولا دخل للتطبيق {NOM_APP} فالصفحة الرئيسية.'
+  - غادي تبان ليك الأنترنت لي بقا وتاريخ نهاية الباص.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'المساعد ما عندوش الوصول للحساب ديال الكليان: كيقول كيفاش تشوف، وعمرو ما كيعطي شي رقم.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Ch7al b9a lia f l pass
+  objet_arabizi: ch7al b9a lia mn l'internet?
+  etapes_arabizi:
+  - 'Ma3andich accès l compte dyalek, walakin t9der tchouf ch7al b9a lik sahel:'
+  - '- Dir {CODE_USSD_CONSO}'
+  - '- Wla dkhel l''application {NOM_APP} f la page d''accueil.'
+  - Ghadi yban lik l'internet li b9a w la date fach ysali l pass.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'Lmousa3id ma 3ndouch l''accès l compte dyal lclient: kay9oul kifach tchouf, w 3mro ma kay3ti chi ra9m.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Ce qu'il reste sur mon pass
+  objet_fr: Combien il me reste d'internet ?
+  etapes_fr:
+  - 'Je n''ai pas accès à votre compte, mais vous pouvez vérifier facilement :'
+  - '- Composez {CODE_USSD_CONSO}'
+  - '- Ou ouvrez l''application {NOM_APP}, sur la page d''accueil.'
+  - Vous verrez le volume restant et la date d'expiration de votre pass.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'L''assistant n''a pas accès au compte du client : il indique comment consulter, jamais un chiffre.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+solde_insuffisant:
+  status: catalogue
+  title_ar: الصولد ما كافيش باش نشري الباص
+  objet_ar: بغيت نشري باص وقالي الرصيد ما كافيش
+  etapes_ar:
+  - 'باش تشري الباص خاصك تعمر الرصيد الأول:'
+  - '- بكارت التعبئة: دير {CODE_RECHARGE_CARTE}'
+  - '- ولا من التطبيق {NOM_APP} بالكارط البنكية'
+  - '- ولا عند شي حانوت فيه التعبئة.'
+  - '{INFO_AVANCE_CREDIT}'
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Solde ma kafich bach nchri l pass
+  objet_arabizi: bghit nchri pass w galia solde ma kafich
+  etapes_arabizi:
+  - 'Bach tchri l pass khassek t3emmer solde lowel:'
+  - '- B carte de recharge: dir {CODE_RECHARGE_CARTE}'
+  - '- Wla mn l''application {NOM_APP} b la carte bancaire'
+  - '- Wla 3end chi 7anout fih recharge.'
+  - '{INFO_AVANCE_CREDIT}'
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Solde insuffisant pour acheter un pass
+  objet_fr: J'ai voulu acheter un pass mais mon solde est insuffisant
+  etapes_fr:
+  - 'Pour acheter le pass, il faut d''abord recharger votre solde :'
+  - '- Avec une carte de recharge : composez {CODE_RECHARGE_CARTE}'
+  - '- Ou depuis l''application {NOM_APP} par carte bancaire'
+  - '- Ou chez un point de vente.'
+  - '{INFO_AVANCE_CREDIT}'
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+comparer_offres:
+  status: catalogue
+  title_ar: نقارن بين العروض والباصات
+  objet_ar: 'شنو حسن: الباص ولا الأبونمو؟'
+  etapes_ar:
+  - 'كلشي على حسب الاستعمال ديالك:'
+  - '- الباصات: مزيانين إيلا الاستعمال ديالك ماشي منتظم، كتخلص غير ملي كتحتاج.'
+  - '- الأبونمو: كيرجع أرخص إيلا كتستعمل الأنترنت والمكالمات كل نهار، وما كتحتاجش تعمر كل مرة.'
+  - '- باص السوسيال كيخدم غير مع التطبيقات ديال الريزو، أما باص الأنترنت كيخدم مع كلشي.'
+  - إيلا قلتي ليا شحال كتخلص فالشهر دابا، نحسب معاك شنو أرخص.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: N9aren bin l3orod w les pass
+  objet_arabizi: 'chno 7sen: l pass wla l''abonnement?'
+  etapes_arabizi:
+  - 'Kolchi 3la 7sab l''usage dyalek:'
+  - '- Les pass: mzyanin ila l''usage dyalek machi régulier, katkhelles ghir mli kat7taj.'
+  - '- L''abonnement: kayrja3 rkhes ila katsta3mel l''internet w les appels kol nhar, w ma kat7tajch t3emmer kol merra.'
+  - '- Pass social kaykhdem ghir m3a les applications dyal réseaux, ama pass internet kaykhdem m3a kolchi.'
+  - Ila 9olti lia ch7al katkhelles f chher daba, n7seb m3ak chno rkhes.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Comparer les offres et les pass
+  objet_fr: 'Qu''est-ce qui est mieux : les pass ou le forfait ?'
+  etapes_fr:
+  - 'Tout dépend de votre usage :'
+  - '- Les pass : intéressants si votre usage est irrégulier, vous payez seulement quand vous en avez besoin.'
+  - '- Le forfait : plus avantageux si vous utilisez internet et les appels tous les jours, sans avoir à recharger.'
+  - '- Le pass réseaux sociaux ne fonctionne qu''avec certaines applications, le pass internet fonctionne avec tout.'
+  - Si vous me dites combien vous dépensez par mois, je calcule avec vous l'option la moins chère.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+recommander_budget:
+  status: catalogue
+  title_ar: نختار عرض على حساب الميزانية
+  objet_ar: كنستعمل بزاف ديال اليوتوب، شنو تنصحني؟
+  etapes_ar:
+  - 'على حسب الاستعمال ديالك، هادشي لي كننصحك بيه:'
+  - '- إيلا كتستعمل الأنترنت بزاف (فيديو، يوتوب): {RECO_GROS_INTERNET}'
+  - '- إيلا كتستعمل غير الريزو سوسيو: {RECO_SOCIAL}'
+  - '- إيلا كتعيط بزاف: {RECO_APPELS}'
+  - قولي شحال الميزانية ديالك فالشهر باش نعطيك الاختيار المناسب بالضبط.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Nkhtar 3ard 3la 7sab l budget
+  objet_arabizi: 3andi 50dh f simana, chno a7sen 7aja lia?
+  etapes_arabizi:
+  - '3la 7sab l''usage dyalek, hadchi li kanse7ek bih:'
+  - '- Ila katsta3mel l''internet bzaf (vidéo, youtube): {RECO_GROS_INTERNET}'
+  - '- Ila katsta3mel ghir réseaux sociaux: {RECO_SOCIAL}'
+  - '- Ila kat3eyet bzaf: {RECO_APPELS}'
+  - 9oli ch7al l budget dyalek f chher bach n3tik l khtiyar l mounasib bdebt.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Choisir une offre selon son budget
+  objet_fr: J'ai 50 DH par semaine, qu'est-ce qui est le mieux pour moi ?
+  etapes_fr:
+  - 'Selon votre usage, voici mes conseils :'
+  - '- Si vous utilisez beaucoup internet (vidéo, YouTube) : {RECO_GROS_INTERNET}'
+  - '- Si vous utilisez surtout les réseaux sociaux : {RECO_SOCIAL}'
+  - '- Si vous appelez beaucoup : {RECO_APPELS}'
+  - Indiquez-moi votre budget mensuel pour que je vous propose le choix le plus adapté.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+changer_offre:
+  status: catalogue
+  title_ar: نبدل العرض
+  objet_ar: بغيت نبدل من الكارط للأبونمو
+  etapes_ar:
+  - إيه تقدر تبدل العرض وتبقى عندك نفس النمرة.
+  - '- من الكارط للأبونمو: من التطبيق {NOM_APP} ولا فشي وكالة، خاصك البطاقة الوطنية.'
+  - '- من الأبونمو للكارط: خاصك تمشي لوكالة ولا تعيط ل {NUMERO_SERVICE_CLIENT}. {CONDITIONS_RESILIATION}'
+  - تقدر تلقى أقرب وكالة ليك فالتطبيق.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Nbddel l3ard
+  objet_arabizi: bghit nbeddel mn la carte l l'abonnement
+  etapes_arabizi:
+  - Ah t9der tbeddel l offre w tb9a 3andek nefs numéro.
+  - '- Mn la carte l l''abonnement: mn l''application {NOM_APP} wla f chi agence, khassek la carte nationale.'
+  - '- Mn l''abonnement l la carte: khassek tmchi l agence wla t3eyet l {NUMERO_SERVICE_CLIENT}. {CONDITIONS_RESILIATION}'
+  - T9der tl9a a9rab agence lik f l'application.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Changer d'offre
+  objet_fr: Je veux passer du prépayé au forfait
+  etapes_fr:
+  - Oui, vous pouvez changer d'offre en gardant votre numéro.
+  - '- Du prépayé au forfait : depuis l''application {NOM_APP} ou en agence, avec votre CIN.'
+  - '- Du forfait au prépayé : en agence ou en appelant le {NUMERO_SERVICE_CLIENT}. {CONDITIONS_RESILIATION}'
+  - Vous trouverez l'agence la plus proche dans l'application.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+offre_box_fibre:
+  status: catalogue
+  title_ar: 'الأنترنت فالدار: الفيبر والبوكس'
+  objet_ar: بغيت الأنترنت فالدار، شنو عندكم؟
+  etapes_ar:
+  - 'للأنترنت فالدار عندك:'
+  - '- الفيبر: {OFFRES_FIBRE}'
+  - '- البوكس 4G/5G: {OFFRES_BOX}'
+  - باش تعرف واش الفيبر كاينة عندك، دخل العنوان ديالك ف {LIEN_TEST_ELIGIBILITE} ولا تعيط ل {NUMERO_SERVICE_CLIENT}.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: 'Internet f dar: la fibre w la box'
+  objet_arabizi: bghit l'internet f dar, chno 3andkom?
+  etapes_arabizi:
+  - 'L l''internet f dar 3andek:'
+  - '- La fibre: {OFFRES_FIBRE}'
+  - '- La box 4G/5G: {OFFRES_BOX}'
+  - Bach t3ref wach la fibre kayna 3andek, dkhel l'adresse dyalek f {LIEN_TEST_ELIGIBILITE} wla 3eyet l {NUMERO_SERVICE_CLIENT}.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: 'Internet à la maison : fibre et box'
+  objet_fr: Je veux internet à la maison, que proposez-vous ?
+  etapes_fr:
+  - 'Pour internet à la maison, vous avez :'
+  - '- La fibre : {OFFRES_FIBRE}'
+  - '- La box 4G/5G : {OFFRES_BOX}'
+  - Pour vérifier si la fibre est disponible chez vous, entrez votre adresse sur {LIEN_TEST_ELIGIBILITE} ou appelez le {NUMERO_SERVICE_CLIENT}.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+lister_offres:
+  status: catalogue
+  title_ar: العروض اللي كاينين
+  objet_ar: شنو هوما العروض لي عندكم؟
+  etapes_ar:
+  - 'عندنا جوج أنواع ديال العروض:'
+  - '1. الكارط (Prépayé): كتعمر وقت ما بغيتي وكتشري الباصات لي بغيتي، بلا التزام.'
+  - '2. الأبونمو (Forfait): كتخلص كل شهر وكيكون عندك الأنترنت والمكالمات كل شهر.'
+  - 'العروض ديال الأبونمو دابا:'
+  - '- {NOM_FORFAIT_1}: {PRIX_FORFAIT_1} درهم/شهر، {CONTENU_FORFAIT_1}'
+  - '- {NOM_FORFAIT_2}: {PRIX_FORFAIT_2} درهم/شهر، {CONTENU_FORFAIT_2}'
+  - قولي شحال كتستعمل الأنترنت والمكالمات ونعاونك تختار.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: L3orod li kaynin
+  objet_arabizi: chno homa les offres li 3andkom?
+  etapes_arabizi:
+  - '3andna jouj anwa3 dyal les offres:'
+  - '1. La carte (Prépayé): kat3emmer wa9t ma bghiti w katchri les pass li bghiti, bla engagement.'
+  - '2. L''abonnement (Forfait): katkhelles kol chher w kaykoun 3andek l''internet w les appels kol chher.'
+  - 'Les forfaits daba:'
+  - '- {NOM_FORFAIT_1}: {PRIX_FORFAIT_1}dh/chher, {CONTENU_FORFAIT_1}'
+  - '- {NOM_FORFAIT_2}: {PRIX_FORFAIT_2}dh/chher, {CONTENU_FORFAIT_2}'
+  - 9oli ch7al katsta3mel l'internet w les appels w n3awnek tkhtar.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Les offres disponibles
+  objet_fr: Quelles sont vos offres ?
+  etapes_fr:
+  - 'Nous avons deux types d''offres :'
+  - '1. Le prépayé : vous rechargez quand vous voulez et achetez les pass de votre choix, sans engagement.'
+  - '2. Le forfait : vous payez chaque mois et disposez d''internet et d''appels inclus.'
+  - 'Les forfaits actuels :'
+  - '- {NOM_FORFAIT_1} : {PRIX_FORFAIT_1} DH/mois, {CONTENU_FORFAIT_1}'
+  - '- {NOM_FORFAIT_2} : {PRIX_FORFAIT_2} DH/mois, {CONTENU_FORFAIT_2}'
+  - Dites-moi votre usage d'internet et d'appels, je vous aiderai à choisir.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+promos_actuelles:
+  status: catalogue
+  title_ar: البروموسيونات اللي كاينين دابا
+  objet_ar: واش كاينة شي پروموسيون دابا؟
+  etapes_ar:
+  - 'الپروموسيونات لي كاينين دابا: {PROMOS_EN_COURS}'
+  - الپروموسيونات كيتبدلو بزاف، ديما شوف التطبيق {NOM_APP} ولا الموقع {SITE_WEB} باش تعرف الجديد.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Les promotions li kaynin daba
+  objet_arabizi: wach kayna chi promotion daba?
+  etapes_arabizi:
+  - 'Les promotions li kaynin daba: {PROMOS_EN_COURS}'
+  - Les promotions kaytbeddlo bzaf, dima chouf l'application {NOM_APP} wla site {SITE_WEB} bach t3ref jdid.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Promotions en cours
+  objet_fr: Quelles sont les offres du Ramadan ?
+  etapes_fr:
+  - 'Les promotions en cours : {PROMOS_EN_COURS}'
+  - Les promotions changent souvent, consultez régulièrement l'application {NOM_APP} ou le site {SITE_WEB} pour les nouveautés.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+solde_points:
+  status: catalogue
+  title_ar: شحال عندي من نقطة
+  objet_ar: شحال عندي من النقط؟
+  etapes_ar:
+  - 'ما عنديش الوصول للحساب ديالك، ولكن تقدر تشوف النقط ديالك:'
+  - '- دير {CODE_USSD_POINTS}'
+  - '- ولا دخل للتطبيق {NOM_APP} > "{NOM_PROGRAMME_FIDELITE}".'
+  - غادي تلقى الرصيد ديالك وتاريخ نهاية النقط.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'المساعد ما عندوش الوصول للحساب ديال الكليان: كيقول كيفاش تشوف، وعمرو ما كيعطي شي رقم.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Ch7al 3ndi men point
+  objet_arabizi: ch7al 3andi mn les points?
+  etapes_arabizi:
+  - 'Ma3andich accès l compte dyalek, walakin t9der tchouf les points dyalek:'
+  - '- Dir {CODE_USSD_POINTS}'
+  - '- Wla dkhel l''application {NOM_APP} > "{NOM_PROGRAMME_FIDELITE}".'
+  - Ghadi tl9a solde dyalek w la date fach ysaliw les points.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'Lmousa3id ma 3ndouch l''accès l compte dyal lclient: kay9oul kifach tchouf, w 3mro ma kay3ti chi ra9m.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Mon solde de points
+  objet_fr: Combien de points j'ai ?
+  etapes_fr:
+  - 'Je n''ai pas accès à votre compte, mais vous pouvez consulter vos points :'
+  - '- Composez {CODE_USSD_POINTS}'
+  - '- Ou ouvrez l''application {NOM_APP} > « {NOM_PROGRAMME_FIDELITE} ».'
+  - Vous y verrez votre solde et la date d'expiration de vos points.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'L''assistant n''a pas accès au compte du client : il indique comment consulter, jamais un chiffre.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+gagner_points:
+  status: catalogue
+  title_ar: كيفاش نربح النقط
+  objet_ar: كيفاش نربح النقط؟
+  etapes_ar:
+  - 'فبرنامج {NOM_PROGRAMME_FIDELITE} كتربح النقط ب:'
+  - '- التعبئة: {TAUX_POINTS_RECHARGE}'
+  - '- شرا الباصات: {TAUX_POINTS_PASS}'
+  - '- الأبونمو: {TAUX_POINTS_FORFAIT}'
+  - '- {AUTRES_SOURCES_POINTS}'
+  - كل ما استعملتي أكثر، كل ما جمعتي نقط أكثر.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Kifach nrbe7 les points
+  objet_arabizi: ch7al mn point kanakhod 3la kol dirham?
+  etapes_arabizi:
+  - 'F programme {NOM_PROGRAMME_FIDELITE} katrbe7 les points b:'
+  - '- Recharge: {TAUX_POINTS_RECHARGE}'
+  - '- Chra les pass: {TAUX_POINTS_PASS}'
+  - '- L''abonnement: {TAUX_POINTS_FORFAIT}'
+  - '- {AUTRES_SOURCES_POINTS}'
+  - Kol ma sta3melti ktar, kol ma jma3ti points ktar.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Gagner des points
+  objet_fr: Comment gagner des points ?
+  etapes_fr:
+  - 'Avec le programme {NOM_PROGRAMME_FIDELITE}, vous gagnez des points grâce à :'
+  - '- Les recharges : {TAUX_POINTS_RECHARGE}'
+  - '- L''achat de pass : {TAUX_POINTS_PASS}'
+  - '- Le forfait : {TAUX_POINTS_FORFAIT}'
+  - '- {AUTRES_SOURCES_POINTS}'
+  - Plus vous utilisez nos services, plus vous cumulez de points.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+echanger_points:
+  status: catalogue
+  title_ar: نبدل النقط ديالي
+  objet_ar: بغيت نستعمل النقط ديالي
+  etapes_ar:
+  - 'باش تبدل النقط ديالك:'
+  - 1. دير {CODE_USSD_POINTS} ولا دخل للتطبيق {NOM_APP} > "{NOM_PROGRAMME_FIDELITE}".
+  - 2. ختار "Échanger mes points".
+  - 3. ختار الهدية ولا الباص لي بغيتي وأكد.
+  - غادي توصلك رسالة SMS ملي تتفعل الهدية.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Nbddel les points dyali
+  objet_arabizi: kifach nbeddel les points b pass?
+  etapes_arabizi:
+  - 'Bach tbeddel les points dyalek:'
+  - 1. Dir {CODE_USSD_POINTS} wla dkhel l'application {NOM_APP} > "{NOM_PROGRAMME_FIDELITE}".
+  - 2. Khtar "Échanger mes points".
+  - 3. Khtar l cadeau wla l pass li bghiti w confirmi.
+  - Ghadi twselek SMS mli yt activa l cadeau.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Échanger ses points
+  objet_fr: Comment échanger mes points contre un pass ?
+  etapes_fr:
+  - 'Pour échanger vos points :'
+  - 1. Composez {CODE_USSD_POINTS} ou ouvrez l'application {NOM_APP} > « {NOM_PROGRAMME_FIDELITE} ».
+  - 2. Choisissez « Échanger mes points ».
+  - 3. Sélectionnez la récompense ou le pass souhaité et confirmez.
+  - Vous recevrez un SMS dès que la récompense est activée.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+transfert_points:
+  status: catalogue
+  title_ar: نقل النقط
+  objet_ar: واش نقدر نعطي النقط ديالي لخويا؟
+  etapes_ar:
+  - '{REGLE_TRANSFERT_POINTS}'
+  - للمعلومات أكثر تاصل بخدمة الزبناء على {NUMERO_SERVICE_CLIENT}.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: N9al les points
+  objet_arabizi: wach n9der n3ti les points dyali l khoya?
+  etapes_arabizi:
+  - '{REGLE_TRANSFERT_POINTS}'
+  - L ma3loumat ktar tasel b service client 3la {NUMERO_SERVICE_CLIENT}.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Transférer ses points
+  objet_fr: Est-ce que je peux donner mes points à mon frère ?
+  etapes_fr:
+  - '{REGLE_TRANSFERT_POINTS}'
+  - Pour plus d'informations, contactez le service client au {NUMERO_SERVICE_CLIENT}.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+expiration_points:
+  status: catalogue
+  title_ar: فوقاش كيساليو النقط
+  objet_ar: واش النقط كيساليو؟
+  etapes_ar:
+  - إيه، النقط كيبقاو صالحين {DUREE_VALIDITE_POINTS}، من بعد كيتمسحو.
+  - إيلا مشاو ليك النقط، يقدر يكون سالاو. باش تتأكد، شوف التاريخ ف {CODE_USSD_POINTS} ولا تعيط ل {NUMERO_SERVICE_CLIENT}.
+  - 'النصيحة: بدل النقط ديالك بالهدايا قبل ما يساليو.'
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Fou9ach kaysaliw les points
+  objet_arabizi: wach les points kaysaliw?
+  etapes_arabizi:
+  - Ah, les points kayb9aw sal7in {DUREE_VALIDITE_POINTS}, mn ba3d kaytmes7o.
+  - Ila mchaw lik les points, y9der ykoun salaw. Bach tt2ekked, chouf l historique f {CODE_USSD_POINTS} wla 3eyet l {NUMERO_SERVICE_CLIENT}.
+  - 'Nasi7a: beddel les points dyalek b cadeaux 9bel ma ysaliw.'
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Expiration des points
+  objet_fr: Mes points ont disparu, pourquoi ?
+  etapes_fr:
+  - Oui, les points sont valables {DUREE_VALIDITE_POINTS}, puis ils sont supprimés.
+  - Si vos points ont disparu, ils ont peut-être expiré. Pour vérifier, consultez l'historique via {CODE_USSD_POINTS} ou appelez le {NUMERO_SERVICE_CLIENT}.
+  - 'Conseil : échangez vos points contre des récompenses avant leur expiration.'
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+points_non_credites:
+  status: catalogue
+  title_ar: النقط ما تزادوش
+  objet_ar: شريت باص والنقط ما تحسبوش
+  etapes_ar:
+  - سمح لينا. النقط كيتزادو عادة فمدة {DELAI_CREDIT_POINTS}.
+  - 1. تأكد بلي مسجل فبرنامج {NOM_PROGRAMME_FIDELITE}.
+  - 2. شوف واش العملية كتعطي النقط ({CONDITIONS_POINTS}).
+  - 3. إيلا فاتت المدة وما تزادوش، تاصل ب {NUMERO_SERVICE_CLIENT} وعطيهم التاريخ والمبلغ ديال العملية.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Les points ma tzadouch
+  objet_arabizi: 3emmert w ma tzadou lia 7ta points
+  etapes_arabizi:
+  - Sme7 lina. Les points kaytzadou 3adatan f moddat {DELAI_CREDIT_POINTS}.
+  - 1. T2ekked belli msejjel f programme {NOM_PROGRAMME_FIDELITE}.
+  - 2. Chouf wach l'opération kat3ti les points ({CONDITIONS_POINTS}).
+  - 3. Ila fatet l modda w ma tzadouch, tasel b {NUMERO_SERVICE_CLIENT} w 3tihom la date w l montant dyal l'opération.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Points non crédités
+  objet_fr: J'ai rechargé mais aucun point n'a été ajouté
+  etapes_fr:
+  - Désolé. Les points sont généralement crédités sous {DELAI_CREDIT_POINTS}.
+  - 1. Vérifiez que vous êtes inscrit au programme {NOM_PROGRAMME_FIDELITE}.
+  - 2. Vérifiez que l'opération donne droit à des points ({CONDITIONS_POINTS}).
+  - 3. Si le délai est dépassé, contactez le {NUMERO_SERVICE_CLIENT} en indiquant la date et le montant de l'opération.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+catalogue_recompenses:
+  status: catalogue
+  title_ar: الهدايا اللي نقدر ناخد بالنقط
+  objet_ar: شنو نقدر ناخد بالنقط ديالي؟
+  etapes_ar:
+  - 'بالنقط ديالك تقدر تاخد:'
+  - '- {RECOMPENSE_1}: {COUT_RECOMPENSE_1} نقطة'
+  - '- {RECOMPENSE_2}: {COUT_RECOMPENSE_2} نقطة'
+  - '- {RECOMPENSE_3}: {COUT_RECOMPENSE_3} نقطة'
+  - الكاطالوگ الكامل كاين فالتطبيق {NOM_APP} > "{NOM_PROGRAMME_FIDELITE}".
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Lhdaya li n9der nakhod b les points
+  objet_arabizi: chno homa les cadeaux li kaynin?
+  etapes_arabizi:
+  - 'B les points dyalek t9der takhod:'
+  - '- {RECOMPENSE_1}: {COUT_RECOMPENSE_1} points'
+  - '- {RECOMPENSE_2}: {COUT_RECOMPENSE_2} points'
+  - '- {RECOMPENSE_3}: {COUT_RECOMPENSE_3} points'
+  - Catalogue kamel kayn f l'application {NOM_APP} > "{NOM_PROGRAMME_FIDELITE}".
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Catalogue des récompenses
+  objet_fr: Quelles sont les récompenses disponibles ?
+  etapes_fr:
+  - 'Avec vos points, vous pouvez obtenir :'
+  - '- {RECOMPENSE_1} : {COUT_RECOMPENSE_1} points'
+  - '- {RECOMPENSE_2} : {COUT_RECOMPENSE_2} points'
+  - '- {RECOMPENSE_3} : {COUT_RECOMPENSE_3} points'
+  - Le catalogue complet est dans l'application {NOM_APP} > « {NOM_PROGRAMME_FIDELITE} ».
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+recompense_non_recue:
+  status: catalogue
+  title_ar: ما وصلاتنيش الهدية
+  objet_ar: بدلت النقط وما توصلت بالهدية
+  etapes_ar:
+  - سمح لينا على هاد المشكل. الهدية كتوصل عادة فمدة {DELAI_RECOMPENSE}.
+  - 'إيلا فاتت هاد المدة، تاصل بخدمة الزبناء على {NUMERO_SERVICE_CLIENT} وعطيهم:'
+  - '- النمرة ديالك'
+  - '- التاريخ ديال التبديل'
+  - '- الهدية لي ختاريتي'
+  - غادي يرجعو ليك النقط ولا يفعلو ليك الهدية.
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Ma wslatnich lhdiya
+  objet_arabizi: beddelt les points w ma twselt b l cadeau
+  etapes_arabizi:
+  - Sme7 lina 3la had l mochkil. L cadeau kaywsel 3adatan f moddat {DELAI_RECOMPENSE}.
+  - 'Ila fatet had l modda, tasel b service client 3la {NUMERO_SERVICE_CLIENT} w 3tihom:'
+  - '- Numéro dyalek'
+  - '- La date dyal l''échange'
+  - '- L cadeau li khtariti'
+  - Ghadi yrje3o lik les points wla y activiw lik l cadeau.
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Récompense non reçue
+  objet_fr: Mes points ont été déduits mais le pass n'est pas activé
+  etapes_fr:
+  - Désolé pour ce problème. La récompense arrive généralement sous {DELAI_RECOMPENSE}.
+  - 'Si ce délai est dépassé, contactez le service client au {NUMERO_SERVICE_CLIENT} en indiquant :'
+  - '- Votre numéro'
+  - '- La date de l''échange'
+  - '- La récompense choisie'
+  - Ils vous rembourseront les points ou activeront la récompense.
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+parrainage:
+  status: catalogue
+  title_ar: الباراناج (جيب صاحبك)
+  objet_ar: إيلا جبت صاحبي لإينوي واش كنربح شي حاجة؟
+  etapes_ar:
+  - '{REGLE_PARRAINAGE}'
+  - تقدر تلقى الكود ديالك فالتطبيق {NOM_APP} > "Parrainage".
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Parrainage (jib sa7bek)
+  objet_arabizi: ila jbt sa7bi l inwi wach kanrbe7 chi 7aja?
+  etapes_arabizi:
+  - '{REGLE_PARRAINAGE}'
+  - T9der tl9a l code dyalek f l'application {NOM_APP} > "Parrainage".
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Parrainage
+  objet_fr: Si je ramène un ami chez inwi, est-ce que je gagne quelque chose ?
+  etapes_fr:
+  - '{REGLE_PARRAINAGE}'
+  - Vous trouverez votre code dans l'application {NOM_APP} > « Parrainage ».
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+clarification:
+  status: catalogue
+  title_ar: وضح الطلب ديالك
+  objet_ar: بغيت عرض
+  etapes_ar:
+  - 'واخا، نعاونك بكل فرح! غير قولي باش نعطيك الجواب المناسب:'
+  - '- واش عندك الكارط (Prépayé) ولا الأبونمو (Forfait)؟'
+  - '- واش بغيتي الأنترنت، المكالمات، ولا الريزو سوسيو؟'
+  - '- شحال الميزانية ديالك تقريبا؟'
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Wadda7 talab dyalek
+  objet_arabizi: bghit offre
+  etapes_arabizi:
+  - 'Wakha, n3awnek b koll far7! Ghir 9oli bach n3tik jawab l mounasib:'
+  - '- Wach 3andek la carte (Prépayé) wla l''abonnement (Forfait)?'
+  - '- Wach bghiti l''internet, les appels, wla réseaux sociaux?'
+  - '- Ch7al l budget dyalek ta9riban?'
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Préciser votre demande
+  objet_fr: Je veux une offre
+  etapes_fr:
+  - 'Avec plaisir ! Pour vous donner la bonne réponse, précisez-moi :'
+  - '- Êtes-vous en prépayé ou en forfait ?'
+  - '- Vous cherchez de l''internet, des appels ou les réseaux sociaux ?'
+  - '- Quel est votre budget approximatif ?'
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.
+hors_sujet:
+  status: catalogue
+  title_ar: خارج الموضوع
+  objet_ar: شنو هو أحسن تيليفون نشري؟
+  etapes_ar:
+  - سمح ليا، أنا مساعد إينوي وكنقدر نعاونك غير فالعروض، الباصات، النقط والهدايا. واش بغيتي شي معلومة على شي حاجة من هادو؟
+  conditions_ar:
+  - الأثمنة والكودات والمدة كيجيو من الكاطالوك (catalogue.json)، وإلا ما كانتش شي قيمة ما كنخترعوهاش.
+  limites_ar:
+  - 'العروض والأثمنة ديالها كيتبدلو: المرجع هو الكاطالوك المحدث.'
+  escalade_ar: إلا بقا المشكل، نقترحو خدمة الزبناء ولا مستشار.
+  title_arabizi: Kharij lmawdou3
+  objet_arabizi: chno howa a7sen telephone nchri?
+  etapes_arabizi:
+  - Sme7 lia, ana l'assistant dyal inwi w kan9der n3awnek ghir f les offres, les pass, les points w les cadeaux. Wach bghiti chi ma3louma 3la chi 7aja mn hado?
+  conditions_arabizi:
+  - L2atmina, les codes w lmodda kayjiw men catalogue (catalogue.json); ila ma kantch chi valeur ma kankhtar3ouhach.
+  limites_arabizi:
+  - 'L3orod w l2atmina dyalhom kaytbddlou: lmarja3 howa catalogue lmo7adath.'
+  escalade_arabizi: Ila b9a lmochkil, n9ter7ou service client wla conseiller.
+  title_fr: Hors sujet
+  objet_fr: Quel est le meilleur téléphone à acheter ?
+  etapes_fr:
+  - Désolé, je suis l'assistant inwi et je peux vous aider uniquement sur les offres, les pass, les points et les récompenses. Souhaitez-vous une information sur l'un de ces sujets ?
+  conditions_fr:
+  - Les prix, codes et durées viennent du catalogue (catalogue.json) ; une valeur absente n'est jamais inventée.
+  limites_fr:
+  - 'Les offres et leurs prix évoluent : seul le catalogue à jour fait foi.'
+  escalade_fr: Si le problème persiste, proposer le service client ou un conseiller.

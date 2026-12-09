@@ -3,8 +3,10 @@
 Three domains:
 
 * conversation: :class:`Conversation`, :class:`Message` (with its NLU predictions and
-  its decision), :class:`Feedback`, :class:`Escalade`, and :class:`Utilisateur` (staff
-  accounts: conseiller, ml, admin; customers stay anonymous and only get a session);
+  its decision), :class:`Feedback`, :class:`Escalade`, :class:`Utilisateur` (staff
+  accounts: administrators only) and :class:`Client` (customer accounts created by the
+  customers themselves; each one sees only its own conversations). A customer may also
+  chat without an account: the conversation then only has a session;
 * knowledge: :class:`FicheKB` (one row per fiche and language) and :class:`Chunk`
   (mirror of the Qdrant points);
 * steering: :class:`ModeleNLU`, :class:`ExecutionEvaluation`, :class:`ConfigDecision`.
@@ -34,6 +36,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    false,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -42,7 +45,7 @@ from darijacare.api.db import Base
 
 JSONType = JSON().with_variant(JSONB(), "postgresql")
 
-ROLES = ("conseiller", "ml", "admin")
+ROLES = ("admin",)
 SCRIPTS = ("arabic", "arabizi", "mixed")
 CONVERSATION_STATUSES = ("ouverte", "escaladee", "close")
 ESCALATION_STATUSES = ("nouveau", "en_cours", "cloture")
@@ -64,7 +67,11 @@ def _one_of(column: str, values: Sequence[str]) -> str:
 
 
 class Utilisateur(Base):
-    """Staff account. Passwords are stored as Argon2id hashes only."""
+    """Staff account (administrator). Passwords are stored as Argon2id hashes only.
+
+    ``pending`` is kept for the history of the schema: staff self-registration was removed,
+    administrators are created with ``python -m darijacare.api.cli create-user``.
+    """
 
     __tablename__ = "utilisateur"
     __table_args__ = (CheckConstraint(_one_of("role", ROLES), name="ck_utilisateur_role"),)
@@ -74,11 +81,30 @@ class Utilisateur(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(16))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    """Self-registration waiting for an administrator: login refused until validated."""
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class Client(Base):
+    """Customer account, created by the customer (``POST /clients/register``).
+
+    It keeps the customer's conversations: each account sees only its own.
+    """
+
+    __tablename__ = "client"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    username: Mapped[str] = mapped_column(String(64), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    conversations: Mapped[list[Conversation]] = relationship(back_populates="client")
+
+
 class Conversation(Base):
-    """Anonymous customer conversation, opened with a session token."""
+    """Customer conversation, opened with a session token (with or without an account)."""
 
     __tablename__ = "conversation"
     __table_args__ = (
@@ -91,6 +117,12 @@ class Conversation(Base):
     status: Mapped[str] = mapped_column(String(16), default="ouverte")
     clarification_pending: Mapped[bool] = mapped_column(Boolean, default=False)
     """The previous turn asked for a clarification (decision rule 5, one per turn)."""
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("client.id", ondelete="CASCADE"), index=True
+    )
+    """Owner account; ``None`` for a conversation opened without an account."""
+
+    client: Mapped[Client | None] = relationship(back_populates="conversations")
 
     messages: Mapped[list[Message]] = relationship(
         back_populates="conversation", order_by="Message.turn", cascade="all, delete-orphan"

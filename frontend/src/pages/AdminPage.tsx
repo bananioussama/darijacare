@@ -1,9 +1,10 @@
 // Gestion de la base de connaissances et des modèles (Tableau 29) : fiches, modèles et
-// évaluations, configuration de décision (lecture), comptes du personnel (administrateur).
+// évaluations, configuration de décision (lecture), comptes administrateurs et liste des
+// comptes clients.
 import { useEffect, useState } from "react";
 
 import { ApiError } from "../api/client";
-import type { DecisionConfigOut, KbFiche, ModelInfo, Role, UserOut } from "../api/types";
+import type { ClientAdminOut, DecisionConfigOut, KbFiche, ModelInfo, UserOut } from "../api/types";
 import FicheDialog from "../components/FicheDialog";
 import { useAuth, useStaffApi } from "../lib/auth";
 import { formatDate } from "../lib/labels";
@@ -14,23 +15,30 @@ const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 3 });
 function UsersSection() {
   const call = useStaffApi();
   const [users, setUsers] = useState<UserOut[] | null>(null);
-  const [form, setForm] = useState({ username: "", password: "", role: "conseiller" as Role });
+  const [clients, setClients] = useState<ClientAdminOut[] | null>(null);
+  const [form, setForm] = useState({ username: "", password: "" });
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     call<UserOut[]>("/admin/users")
       .then(setUsers)
       .catch(() => setUsers([]));
+    call<ClientAdminOut[]>("/admin/clients")
+      .then(setClients)
+      .catch(() => setClients([]));
   }, [call]);
 
   async function create(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     setMessage(null);
     try {
-      const user = await call<UserOut>("/admin/users", { method: "POST", body: form });
+      const user = await call<UserOut>("/admin/users", {
+        method: "POST",
+        body: { ...form, role: "admin" },
+      });
       setUsers((list) => [...(list ?? []), user]);
-      setForm({ username: "", password: "", role: "conseiller" });
-      setMessage({ ok: true, text: `Compte ${user.username} créé.` });
+      setForm({ username: "", password: "" });
+      setMessage({ ok: true, text: `Compte administrateur ${user.username} créé.` });
     } catch (e) {
       setMessage({ ok: false, text: e instanceof ApiError ? e.message : "Création impossible." });
     }
@@ -39,29 +47,27 @@ function UsersSection() {
   return (
     <section className="carte p-4" aria-labelledby="titre-comptes">
       <h2 id="titre-comptes" className="text-lg font-bold text-profond">
-        Comptes du personnel
+        Comptes administrateurs
       </h2>
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr className="text-texte-2">
             <th className="py-1 text-start font-normal">Identifiant</th>
-            <th className="py-1 text-start font-normal">Rôle</th>
             <th className="py-1 text-start font-normal">Actif</th>
             <th className="py-1 text-start font-normal">Créé le</th>
           </tr>
         </thead>
         <tbody>
-          {users?.map((u) => (
+          {(users ?? []).map((u) => (
             <tr key={u.id} className="border-t border-lavande">
               <td className="py-1">{u.username}</td>
-              <td className="py-1">{u.role}</td>
               <td className="py-1">{u.active ? "oui" : "non"}</td>
               <td className="py-1">{formatDate(u.created_at)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <form className="mt-4 grid gap-3 sm:grid-cols-4" onSubmit={(event) => void create(event)}>
+      <form className="mt-4 grid gap-3 sm:grid-cols-3" onSubmit={(event) => void create(event)}>
         <div>
           <label htmlFor="nouvel-identifiant" className="block text-sm font-semibold">
             Identifiant
@@ -93,24 +99,9 @@ function UsersSection() {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
         </div>
-        <div>
-          <label htmlFor="nouveau-role" className="block text-sm font-semibold">
-            Rôle
-          </label>
-          <select
-            id="nouveau-role"
-            className="champ mt-1"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
-          >
-            <option value="conseiller">Conseiller</option>
-            <option value="ml">ML / data</option>
-            <option value="admin">Administrateur</option>
-          </select>
-        </div>
         <div className="flex items-end">
           <button type="submit" className="bouton-principal w-full">
-            Créer le compte
+            Créer un administrateur
           </button>
         </div>
       </form>
@@ -121,6 +112,36 @@ function UsersSection() {
         >
           {message.text}
         </p>
+      )}
+
+      <h2 id="titre-clients" className="mt-6 text-lg font-bold text-profond">
+        Comptes clients ({clients?.length ?? 0})
+      </h2>
+      <p className="mt-1 text-sm text-texte-2">
+        Comptes créés par les clients eux-mêmes. Chaque client ne voit que ses propres
+        conversations.
+      </p>
+      {clients && clients.length > 0 && (
+        <table className="mt-2 w-full text-sm" aria-labelledby="titre-clients">
+          <thead>
+            <tr className="text-texte-2">
+              <th className="py-1 text-start font-normal">Identifiant</th>
+              <th className="py-1 text-start font-normal">Conversations</th>
+              <th className="py-1 text-start font-normal">Actif</th>
+              <th className="py-1 text-start font-normal">Créé le</th>
+            </tr>
+          </thead>
+          <tbody>
+            {clients.map((c) => (
+              <tr key={c.id} className="border-t border-lavande">
+                <td className="py-1">{c.username}</td>
+                <td className="py-1">{c.conversations}</td>
+                <td className="py-1">{c.active ? "oui" : "non"}</td>
+                <td className="py-1">{formatDate(c.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </section>
   );

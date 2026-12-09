@@ -17,7 +17,7 @@ cahier des charges n'est pas atteinte, le chiffre réel est donné avec son expl
 | Non-régression : aucune baisse > 1 point de F1 macro sans justification | contrôle à la promotion | en place (§7) |
 | Erreurs critiques : à minimiser, suivi dédié | 40/150 (26,7 %) | **suivi** (§2) |
 | Repli approprié hors périmètre ≥ 90 % | 66,7 % (10 sur 15) | **non atteinte** (§2) |
-| Robustesse : baisse de F1 ≤ 5 points | translittération 3,8 ; caractères exotiques 3,9 ; mixte 6,1 ; fautes 8,5 ; brièveté 31,8 | **atteinte pour 2 sur 5** (§3) |
+| Robustesse : baisse de F1 ≤ 5 points | v5 : translittération 3,8 ; caractères exotiques 3,9 ; mixte 6,1 ; fautes 8,5 ; brièveté 31,8 — ré-entraîné : fautes 3,9 ; mixte 3,5 ; translittération 2,3 ; caractères exotiques 5,0 ; brièveté 30,1 | **atteinte pour 2 sur 5** (v5), **3 sur 5** (ré-entraîné, non servi) (§3) |
 | NLU p95 ≤ 300 ms (CPU), ≤ 50 ms (GPU) | CPU 2 514 ms ; GPU 356 ms | **non atteinte** (§4) |
 | Première réponse ≤ 2 s | 1,8 s en médiane pour un client seul | atteinte hors charge (§5) |
 | 20 requêtes simultanées sans dégradation notable | débit 0,42 msg/s, attente médiane 16 s à 20 clients | **non atteinte** (§5) |
@@ -87,6 +87,28 @@ la baisse mesure surtout cette perte. Le correctif prévu par le cahier (F-NLU,
 « améliorer la robustesse aux variantes d'écriture ») est une augmentation par fautes de
 frappe lors du ré-entraînement, à mesurer sur ce même test de perturbation **sans baisse
 sur le test officiel**.
+
+**Modèle ré-entraîné** (graine 42, avec copies bruitées, voir `docs/nlu.md` §5) : même test,
+mêmes perturbations, aucun réglage
+(`reports/quality/robustness/retrain-seed42/robustness_test.md`, commande
+`python -m darijacare.quality.cli robustness --split test --nlu-model retrain-seed42
+--checkpoint models/retrain/seed42/best`).
+
+| Perturbation | F1 v5 | Baisse v5 | F1 ré-entraîné | Baisse ré-entraîné | Cible ≤ 5 |
+|---|---|---|---|---|---|
+| aucune (référence) | 0,8948 | — | 0,8889 | — | — |
+| fautes | 0,8103 | 8,45 | 0,8502 | **3,87** | atteinte (v5 : non) |
+| translittération | 0,8568 | 3,80 | 0,8657 | 2,32 | atteinte |
+| caractères exotiques | 0,8558 | 3,90 | 0,8388 | **5,01** | non atteinte (v5 : oui) |
+| brièveté | 0,5770 | 31,78 | 0,5875 | **30,14** | non atteinte |
+| mixte | 0,8343 | 6,05 | 0,8535 | **3,54** | atteinte (v5 : non) |
+
+L'augmentation par fautes fait ce pour quoi elle a été ajoutée : la baisse due aux fautes
+passe de 8,45 à 3,87 points (arabizi : de 11,7 à 4,4). Le bruit d'entraînement vient d'un
+générateur distinct de celui du test. En contrepartie, les caractères exotiques coûtent un
+peu plus (5,01 points, juste au-delà de la cible) et la brièveté reste hors d'atteinte : ce
+n'est pas un problème de bruit. Comme le ré-entraîné reste derrière la v5 sur l'intention
+(89,0 % contre 89,6 %), la v5 reste servie.
 
 **Effet sur la décision** (politique rejouée sur les messages perturbés) :
 

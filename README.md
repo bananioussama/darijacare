@@ -17,7 +17,12 @@ sur des données synthétiques.
 > - **Phase 6** (qualité, sécurité, livraison — [docs/qualite.md](docs/qualite.md),
 >   [docs/securite.md](docs/securite.md), [docs/deploiement.md](docs/deploiement.md)) : faite,
 >   en attente de validation ;
-> - en attente côté équipe : le ré-entraînement complet sur GPU T4, la relecture des 75 fiches
+> - **nouveau domaine « Offres, Points, Récompenses et Pass »** (27 intentions, 27 fiches
+>   « catalogue » remplies depuis `catalogue.json`, valeurs synthétiques fictives) : **version finale
+>   `offres_full` servie depuis le 2026-12-08** (94 intentions, ré-entraînée sur tout l'ancien train) :
+>   anciens domaines 91,0 % (v5 : 89,6 %), nouveau domaine 77,4 %, 20/23 messages courants
+>   ([docs/offres.md](docs/offres.md)) ;
+> - en attente côté équipe : la relecture des 75 fiches
 >   (fictives, en français, darija et arabizi) et la rédaction du jeu gold
 >   ([docs/gold.md](docs/gold.md)).
 
@@ -111,7 +116,7 @@ Réseaux, sondes de santé, variables `.env` et dépannage :
 ## Décision et RAG (Phase 3)
 
 ```
-message ─► garde d'entrée ─► NLU (v5) ─► politique (7 règles ordonnées) ─► réponse
+message ─► garde d'entrée ─► NLU (offres_full) ─► politique (7 règles ordonnées) ─► réponse
                                               │                              ▲
                                               └─ règle 7 : recherche filtrée ┘
                                                  (BGE-M3 dense + creux, Qdrant, RRF)
@@ -133,10 +138,12 @@ au client dans son écriture.
 FastAPI, PostgreSQL (SQLAlchemy et migrations Alembic) et le serveur Qdrant :
 
 - le chat est servi en flux SSE ;
-- les clients sont anonymes, et chaque session ne voit que sa propre conversation ;
-- les conseillers disposent d'une console d'escalades, triée par priorité ;
-- les comptes du personnel (conseiller, ml, admin) se connectent avec un mot de passe haché en
-  Argon2id et un jeton de 15 minutes ;
+- un client peut créer son propre compte (bouton « S'inscrire ») : ses conversations restent
+  dans son compte, et chaque compte ne voit que les siennes ; sans compte, chaque session ne voit
+  que sa propre conversation ;
+- seul rôle du personnel : **administrateur** (console d'escalades triée par priorité, tableau de
+  bord, base et modèles), connecté avec un mot de passe haché en Argon2id et un jeton de
+  15 minutes ;
 - les textes sont masqués avant tout stockage.
 
 ```bash
@@ -153,14 +160,11 @@ Avec les vrais modèles sur CPU, une réponse prend 1,81 s en médiane (p95 1,90
 ## Interface (Phase 5)
 
 Interface en React, TypeScript, Vite et Tailwind CSS. Elle comprend :
-- le chat multi-écriture, avec la réponse affichée au fil de l'eau, les sources, la confiance,
+- le chat multi-écriture, centré, avec la réponse affichée au fil de l'eau, les sources,
   « Utile » / « Corriger » et « Parler à un conseiller » ;
-- le panneau d'analyse NLU ;
-- l'historique de session ;
-- la console conseiller ;
-- le tableau de bord ;
-- la gestion de la base et des modèles ;
-- la page Crédits.
+- la création de compte et la connexion du client, et « Mes conversations » ;
+- pour l'administrateur : la console des escalades, le tableau de bord, la gestion de la base et
+  des modèles, et la liste des comptes clients.
 
 ```bash
 make front-install        # npm ci (versions figées)

@@ -1,27 +1,40 @@
 /* Identité visuelle (cahier des charges, Tableaux 30 et 31). Les couleurs d'inwi servent
-   seulement d'inspiration ; le logo n'est pas utilisé. */
+   seulement d'inspiration ; le logo n'est pas utilisé. Les violets d'identité gardent leurs
+   valeurs (contrastes calculés dans docs/frontend.md) ; les neutres et les surfaces sont affinés. */
 @import "tailwindcss";
 
 @theme {
-  --color-nuit: #24093f; /* fonds sombres, barre latérale */
-  --color-profond: #4b1486; /* titres, bouton principal */
-  --color-vif: #7b2cbf; /* éléments interactifs, focus (7,1:1 sur blanc) */
+  --color-nuit: #1b0b33; /* barre latérale (fond sombre) */
+  --color-nuit-2: #2b1452; /* survol et dégradé de la barre latérale */
+  --color-profond: #4b1486; /* titres d'accent, bouton principal */
+  --color-vif: #7b2cbf; /* éléments interactifs, focus (blanc dessus : 7,1:1) */
   --color-lumineux: #b57bff; /* accents sur fond sombre uniquement (2,9:1 sur blanc) */
-  --color-lavande: #e9ddf9; /* fonds de cartes, états sélectionnés */
-  --color-gris: #f4f1f8; /* fond de page, lignes alternées */
-  --color-texte: #1e1530; /* corps de texte */
+  --color-lavande: #ede5fb; /* fonds d'accent, états sélectionnés */
+  --color-gris: #f6f4fa; /* fond de page, lignes alternées */
+  --color-bord: #e6e0ef; /* bordures des cartes et des champs */
+  --color-texte: #1e1530; /* corps de texte (16:1 sur blanc) */
   --color-texte-2: #5b4e6e; /* texte secondaire (7,6:1 sur blanc) */
 
   --font-sans: "Inter Variable", "Noto Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-carte: 16px;
+  --radius-carte: 18px;
   --radius-bouton: 12px;
+
+  --shadow-carte: 0 1px 2px rgb(30 21 48 / 0.04), 0 10px 30px -14px rgb(30 21 48 / 0.14);
+  --shadow-relief: 0 2px 4px rgb(30 21 48 / 0.06), 0 18px 40px -18px rgb(75 20 134 / 0.35);
 }
 
 @layer base {
   html {
     @apply bg-gris text-texte antialiased;
     font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.01em;
   }
 
   /* Focus toujours visible, en violet vif (contraste suffisant sur fond clair). */
@@ -51,25 +64,61 @@
 /* Composants réutilisables (Tailwind 4 : @utility, utilisables avec @apply et les variantes).
    Cibles tactiles d'au moins 44 px (min-h-11). */
 @utility carte {
-  @apply rounded-carte bg-white shadow-sm ring-1 ring-lavande;
+  @apply rounded-carte border border-bord bg-white;
+  box-shadow: var(--shadow-carte);
+}
+
+@utility carte-interactive {
+  @apply carte transition duration-200 hover:-translate-y-0.5 hover:border-lumineux;
+  &:hover {
+    box-shadow: var(--shadow-relief);
+  }
 }
 
 @utility bouton {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-bouton px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-bouton px-4 text-sm font-semibold transition duration-150 disabled:cursor-not-allowed disabled:opacity-55;
 }
 
 @utility bouton-principal {
-  @apply bouton bg-profond text-white hover:bg-vif;
+  @apply bouton bg-linear-to-b from-vif to-profond text-white shadow-sm hover:brightness-110 active:brightness-95;
 }
 
 @utility bouton-secondaire {
-  @apply bouton bg-white text-profond ring-1 ring-vif hover:bg-lavande;
+  @apply bouton border border-bord bg-white text-profond shadow-xs hover:border-vif hover:bg-lavande/60;
+}
+
+@utility bouton-discret {
+  @apply bouton text-texte-2 hover:bg-lavande/70 hover:text-profond;
 }
 
 @utility champ {
-  @apply min-h-11 w-full rounded-bouton border border-texte-2/40 bg-white px-3 py-2 text-base text-texte placeholder:text-texte-2;
+  @apply min-h-11 w-full rounded-bouton border border-bord bg-white px-3.5 py-2.5 text-base text-texte shadow-xs transition placeholder:text-texte-2 focus:border-vif focus:outline-none focus-visible:outline-none focus:ring-4 focus:ring-vif/15;
 }
 
 @utility titre-page {
-  @apply text-2xl font-bold text-profond;
+  @apply text-2xl font-bold tracking-tight text-texte sm:text-[1.75rem];
+}
+
+@utility sous-titre {
+  @apply mt-1.5 max-w-3xl text-sm leading-relaxed text-texte-2;
+}
+
+@utility surtitre {
+  @apply text-xs font-semibold tracking-[0.14em] text-vif uppercase;
+}
+
+@utility titre-carte {
+  @apply text-base font-semibold text-texte;
+}
+
+/* Arrivée douce des blocs (désactivée par « mouvement réduit »). */
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@utility apparition {
+  animation: apparition 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

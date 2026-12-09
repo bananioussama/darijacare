@@ -43,8 +43,52 @@ published_models:
       needs_human_acc: 95.3
       by_script: {arabic: 84.8, arabizi: 82.9, mixed: 86.5}
 
+  # Domaine « Offres, Points, Récompenses et Pass » (docs/offres.md) : 13 catégories / 102 intentions,
+  # entraînés depuis la v5 sur Kaggle (graine 42). Servi : offres_full (serving_model, plus bas) ; les autres
+  # restent disponibles (NLU_MODEL=offres_c ...). « published » = NOS mesures au test officiel ancien.
+  offres_a:
+    path: models/retrain_offres/seed42/best
+    repo: local (kaggle oussamabanani/darijacare-retrain-offres)
+    revision: offres-a-epoch3
+    weights_sha256: e8b47d7ebce24c8c2681b304162645e24ee181a7659318b79ebbe048d1414ac1
+    trained_on: "1 550 messages : 70 % nouveau domaine (1 085) / 30 % anciens (465), époque 3"
+    published:
+      intent_end_to_end: 81.8
+      category_acc: 85.7
+      by_script: {arabic: 84.0, arabizi: 77.8, mixed: 81.5}
+  offres_b:
+    path: models/retrain_offres_r70/seed42/best
+    repo: local (kaggle oussamabanani/darijacare-retrain-offres-r70)
+    revision: offres-b-epoch9
+    weights_sha256: 558659914b5ca80b5dbce6938f427e964aa9c27edd9138ec9f1d4debfcb45a34
+    trained_on: "3 617 messages : 30 % nouveau domaine (1 085) / 70 % anciens (2 532), époque 9"
+    published:
+      intent_end_to_end: 85.9
+      category_acc: 90.7
+      by_script: {arabic: 86.5, arabizi: 84.6, mixed: 86.0}
+  offres_c:
+    path: models/retrain_offres_fusion/seed42/best
+    repo: local (kaggle oussamabanani/darijacare-retrain-offres-fusion)
+    revision: offres-c-epoch6
+    weights_sha256: 903689fef8310acb7602797f23a6d9f1e8a1b3ea7e07c8c3e5f9f1fb12eefa79
+    trained_on: "3 617 messages : 30 % nouveau domaine (doublons fusionnés, 19 intentions nouvelles) / 70 % anciens, époque 6"
+    published:
+      intent_end_to_end: 85.2
+      category_acc: 90.1
+      by_script: {arabic: 87.2, arabizi: 82.2, mixed: 83.8}
+  offres_full:
+    path: models/retrain_offres_full/seed42/best
+    repo: local (kaggle oussamabanani/darijacare-retrain-offres-full + -s2, reprise)
+    revision: offres-full-epoch7
+    weights_sha256: cbd12f6f7fc44e7d9e12bf97b741fbc30664253a94aa1113d5809c5b8f49807e
+    trained_on: "40 657 messages : tous les anciens (36 317) + nouveau domaine ×4 (doublons fusionnés, taxonomie de C), époque 7/9"
+    published:
+      intent_end_to_end: 91.0
+      category_acc: 93.9
+      by_script: {arabic: 91.7, arabizi: 89.4, mixed: 91.0}
+
 reproduction_tolerance_points: 1.0
-serving_model: v5
+serving_model: offres_full   # promu le 2026-12-08 (reports/nlu/registry.json) ; retour : offres_c ou v5
 
 calibration:
   per_script: true
@@ -72,3 +116,55 @@ retrain:
   gradient_checkpointing: true
   seeds: [42, 43, 44]
   val_batch_size: 32
+  # Ajouts au protocole publié, pour corriger les faiblesses mesurées au test (docs/qualite.md) :
+  # fautes de frappe (−8,45 points de F1) et rappel du besoin d'un conseiller (0,745).
+  # Valeurs fixées a priori (pas de recherche d'hyperparamètres, faute de temps GPU) ; l'époque
+  # retenue est choisie sur la validation, et la mise en service passe par le contrôle de
+  # non-régression du registre.
+  augment_prob: 0.3            # 30 % des messages remplacés par une copie bruitée, à chaque époque
+  augment_word_rate: 0.12      # environ 12 % des mots d'une copie bruitée reçoivent une erreur
+  needs_human_pos_weight: 2.0  # poids de la réponse « oui » à la question du besoin d'un conseiller
+
+# Domaine « Offres, Points, Récompenses et Pass » (configs/offres.yaml) : MÊMES hyperparamètres
+# que « retrain » (cette section ne remplace que les clés ci-dessous). On repart du modèle servi
+# (v5) au lieu du modèle de base : avec seulement 30 % d'anciennes lignes (465 pour 75 intentions),
+# repartir de jev-darija ferait oublier les anciens domaines ; le mélange 70/30 est fait pour
+# prolonger l'entraînement d'un modèle qui les connaît déjà.
+#   python -m darijacare.nlu.train --section retrain_offres --seeds 42 --out models/retrain_offres
+retrain_offres:
+  start_checkpoint: models/jev-darija-telecom-model   # v5 @ 8e694ecf
+  data_dir: data/domains/offres_points_pass
+  taxonomy: data/domains/offres_points_pass/telecom_taxonomy.json
+  selection: domain_mean   # moyenne (anciens domaines, nouveau domaine) sur la validation
+  seeds: [42]
+
+# Variante B (même protocole, plus d'anciennes lignes) : 30 % nouvelles / 70 % anciennes
+# (2 532 anciennes lignes, ~34 par intention). Lancée après que la variante 70/30 a perdu
+# 7,8 points sur les anciens domaines (reports/nlu/offres/).
+#   python -m darijacare.data.offres --new-share 0.3 --out-dir data/domains/offres_points_pass_r70
+retrain_offres_r70:
+  start_checkpoint: models/jev-darija-telecom-model
+  data_dir: data/domains/offres_points_pass_r70
+  taxonomy: data/domains/offres_points_pass_r70/telecom_taxonomy.json
+  selection: domain_mean
+  seeds: [42]
+
+# Variante C (« fusion », configs/offres.yaml -> variants) : doublons fusionnés dans les
+# anciennes intentions, 19 vraies nouveautés, même mélange que B (30 % / 70 %).
+retrain_offres_fusion:
+  start_checkpoint: models/jev-darija-telecom-model
+  data_dir: data/domains/offres_points_pass_fusion
+  taxonomy: data/domains/offres_points_pass_fusion/telecom_taxonomy.json
+  selection: domain_mean
+  seeds: [42]
+
+# Variante C sur TOUT l'ancien train (contre l'oubli) : taxonomie de C (94 intentions), 36 317
+# anciennes lignes + 1 085 nouvelles répétées 4 fois (10,7 %). Environ 16 h sur T4 : deux
+# sessions Kaggle (arrêt propre à MAX_HOURS, reprise depuis state.pt).
+#   python -m darijacare.data.offres --variant fusion --all-old --repeat-new 4 --out-dir data/domains/offres_points_pass_full
+retrain_offres_full:
+  start_checkpoint: models/jev-darija-telecom-model
+  data_dir: data/domains/offres_points_pass_full
+  taxonomy: data/domains/offres_points_pass_full/telecom_taxonomy.json
+  selection: domain_mean
+  seeds: [42]

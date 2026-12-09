@@ -69,6 +69,25 @@ class RetrainConfig:
     max_train_rows: int | None = None
     max_val_rows: int | None = None
     frozen_prefixes: tuple[str, ...] = field(default=FROZEN_PREFIXES)
+    # Additions to the published recipe (0 / 1 / None keep the recipe unchanged).
+    augment_prob: float = 0.0
+    """Share of training messages replaced, at each epoch, by a noisy copy (:mod:`.augment`)."""
+    augment_word_rate: float = 0.12
+    """Share of the words of a noisy copy that receive an error (at least one)."""
+    needs_human_pos_weight: float = 1.0
+    """Loss weight of the « needs a human » question when the answer is yes."""
+    max_hours: float | None = None
+    """Time budget: no epoch starts if it would end after it (Kaggle sessions stop at 12 h)."""
+    data_dir: str | None = None
+    """Folder holding ``train.jsonl`` / ``val.jsonl`` (relative to the repo).
+
+    ``None``: ``data/processed``."""
+    taxonomy: str | None = None
+    """Taxonomy file (relative to the repo); ``None``: data/raw/telecom_taxonomy.json."""
+    selection: str = "overall"
+    """Best-epoch criterion: ``overall`` (intent end to end on the whole validation) or
+    ``domain_mean`` (mean over the validation's ``domain`` column, so that a new domain
+    cannot hide forgetting on the old one, or the reverse)."""
 
     @classmethod
     def from_mapping(cls, data: dict[str, Any]) -> RetrainConfig:
@@ -97,6 +116,30 @@ def build_rows(df: Any, taxonomy: dict[str, Any]) -> list[dict[str, Any]]:
             expected["intent"] = r.intent
         rows.append({"state": r.text, "questions": questions, "expected": expected})
     return rows
+
+
+def item_weights(
+    row_items: list[list[dict[str, Any]]], rows: list[dict[str, Any]], pos_weight: float
+) -> list[list[float]]:
+    """Loss weight of each item: ``pos_weight`` for a « needs a human = yes » answer, else 1.
+
+    ``needs_human`` is the only yes/no (``noul``) question of the taxonomy.
+    """
+    weights = []
+    for items, row in zip(row_items, rows, strict=True):
+        positive = bool(row["expected"].get("needs_human"))
+        weights.append([pos_weight if positive and it["q"]["t"] == "noul" else 1.0 for it in items])
+    return weights
+
+
+def weighted_soft_ce(logits: Any, target: Any, mask: Any, weights: Any) -> Any:
+    """``laya.train.soft_ce_loss`` with one weight per row (all ones: the same value)."""
+    import torch
+    from laya.train import _MASKED
+
+    logp = torch.log_softmax(logits.masked_fill(~mask, _MASKED), -1)
+    per_row = -(target * logp * mask).sum(-1)
+    return (per_row * weights).mean()
 
 
 def lr_lambda(step: int, total: int, warmup: int, min_ratio: float) -> float:
@@ -129,13 +172,14 @@ def train_one_seed(
         calibration_records,
         draw_option_order,
         encode_item,
+        encode_state,
         items_from_rows,
         load_checkpoint,
         resolve_device,
         save_checkpoint,
-        soft_ce_loss,
     )
 
+    from darijacare.nlu.augment import add_noise
     from darijacare.nlu.metrics import intent_end_to_end
     from darijacare.nlu.service import LayaTelecomModel
 
@@ -146,9 +190,11 @@ def train_one_seed(
     random.seed(seed)
     torch.manual_seed(seed)
 
-    taxonomy = json.loads((paths.raw / "telecom_taxonomy.json").read_text(encoding="utf-8"))
-    train_df = read_jsonl(paths.processed / "train.jsonl")
-    val_df = read_jsonl(paths.processed / "val.jsonl")
+    tax_path = paths.root / cfg.taxonomy if cfg.taxonomy else paths.raw / "telecom_taxonomy.json"
+    data_dir = paths.root / cfg.data_dir if cfg.data_dir else paths.processed
+    taxonomy = json.loads(tax_path.read_text(encoding="utf-8"))
+    train_df = read_jsonl(data_dir / "train.jsonl")
+    val_df = read_jsonl(data_dir / "val.jsonl")
     if cfg.max_train_rows:
         train_df = train_df.sample(cfg.max_train_rows, random_state=seed).reset_index(drop=True)
     if cfg.max_val_rows:
@@ -158,9 +204,19 @@ def train_one_seed(
     max_len = int(ckpt_cfg.get("max_len", 512))
     head_max_len = int(ckpt_cfg.get("head_max_len", 192))
     parallel = uses_parallel_layout(ckpt_cfg)
-    items, skipped = items_from_rows(
-        tok, build_rows(train_df, taxonomy), max_len, head_max_len, cfg.label_smoothing
-    )
+    # Items are kept per row, so that a row's noisy copy replaces all of its questions at once.
+    train_rows = build_rows(train_df, taxonomy)
+    row_items: list[list[dict[str, Any]]] = []
+    skipped: dict[str, int] = {}
+    for row in train_rows:
+        row_its, row_skipped = items_from_rows(
+            tok, [row], max_len, head_max_len, cfg.label_smoothing
+        )
+        row_items.append(row_its)
+        for reason, n in row_skipped.items():
+            skipped[reason] = skipped.get(reason, 0) + n
+    row_weights = item_weights(row_items, train_rows, cfg.needs_human_pos_weight)
+    items = [it for row_its in row_items for it in row_its]
     val_items, _ = items_from_rows(tok, build_rows(val_df, taxonomy), max_len, head_max_len, 0.0)
     if skipped:
         log.warning("Items ignorés : %s", skipped)
@@ -226,16 +282,43 @@ def train_one_seed(
         history, best, start_epoch = state["history"], state["best"], state["epoch"] + 1
         log.info("Reprise à l'époque %d", start_epoch + 1)
 
+    session_start = time.time()
     for epoch in range(start_epoch, cfg.epochs):
+        if cfg.max_hours is not None and history:
+            elapsed = (time.time() - session_start) / 3600
+            next_epoch = history[-1]["minutes"] / 60 * 1.05
+            if elapsed + next_epoch > cfg.max_hours:
+                log.warning(
+                    "Budget de %.1f h : l'époque %d ne finirait pas à temps (%.1f h écoulées). "
+                    "Arrêt ; relancez avec le même dossier pour reprendre.",
+                    cfg.max_hours,
+                    epoch + 1,
+                    elapsed,
+                )
+                break
         model.train()
         t0 = time.time()
-        epoch_items = list(items)
+        # Noisy copies are drawn again at each epoch, deterministically (resumed runs match).
+        aug_rng = random.Random(seed * 7919 + epoch)
+        epoch_items: list[tuple[dict[str, Any], float]] = []
+        n_noisy = 0
+        for row, row_its, row_ws in zip(train_rows, row_items, row_weights, strict=True):
+            if cfg.augment_prob > 0 and aug_rng.random() < cfg.augment_prob:
+                noisy = add_noise(row["state"], aug_rng, cfg.augment_word_rate)
+                if noisy != row["state"]:
+                    ids = encode_state(tok, noisy, max_len)
+                    row_its = [dict(it, state_ids=ids) for it in row_its]
+                    n_noisy += 1
+            epoch_items.extend(zip(row_its, row_ws, strict=True))
         random.Random(seed + epoch).shuffle(epoch_items)
+        if n_noisy:
+            log.info("Époque %d : %d messages bruités", epoch + 1, n_noisy)
         # Advance the option-order RNG deterministically per epoch so resumed runs match.
         order_rng = random.Random(seed * 1000 + epoch)
         total, n_steps = 0.0, 0
         optimizer.zero_grad(set_to_none=True)
         for start in range(0, len(epoch_items), cfg.micro_batch):
+            pairs = epoch_items[start : start + cfg.micro_batch]
             chunk = [
                 encode_item(
                     tok,
@@ -245,11 +328,14 @@ def train_one_seed(
                     draw_option_order(it, order_rng, cfg.shuffle_options),
                     parallel,
                 )
-                for it in epoch_items[start : start + cfg.micro_batch]
+                for it, _w in pairs
             ]
             batch = collate_items([chunk], tok.pad_token_id)
             logits = _forward(model, batch, device, amp, False)
-            loss = soft_ce_loss(logits, batch["target"].to(device), batch["marker_mask"].to(device))
+            weights = torch.tensor([w for _it, w in pairs], dtype=torch.float32, device=device)
+            loss = weighted_soft_ce(
+                logits, batch["target"].to(device), batch["marker_mask"].to(device), weights
+            )
             window_start = (n_steps // cfg.grad_accum) * cfg.grad_accum
             window = min(cfg.grad_accum, steps_per_epoch - window_start)
             if scaler is not None:
@@ -294,7 +380,7 @@ def train_one_seed(
         save_checkpoint(
             model, tok, dict(ckpt_cfg, max_len=max_len, head_max_len=head_max_len), str(ep_dir)
         )
-        shutil.copyfile(paths.raw / "telecom_taxonomy.json", ep_dir / "telecom_taxonomy.json")
+        shutil.copyfile(tax_path, ep_dir / "telecom_taxonomy.json")
         service = LayaTelecomModel(ep_dir, device=str(device))
         preds = service.predict_batch(val_df["text"].tolist(), batch_size=cfg.val_batch_size)
         import pandas as pd
@@ -303,11 +389,21 @@ def train_one_seed(
             {"category": [p.category for p in preds], "intent": [p.intent for p in preds]}
         )
         score = intent_end_to_end(val_df[["category", "intent"]], pred_df)
+        by_domain: dict[str, float] = {}
+        if "domain" in val_df.columns:
+            for dom, idx in val_df.groupby("domain").groups.items():
+                by_domain[str(dom)] = intent_end_to_end(
+                    val_df.loc[idx, ["category", "intent"]], pred_df.loc[idx]
+                )
+        if cfg.selection == "domain_mean" and by_domain:
+            score = sum(by_domain.values()) / len(by_domain)
         del service
         record = {
             "epoch": epoch + 1,
+            "noisy_messages": n_noisy,
             "train_loss": total / max(1, n_steps),
             "val_intent_end_to_end": score,
+            "val_by_domain": by_domain,
             "minutes": (time.time() - t0) / 60,
         }
         history.append(record)
@@ -348,7 +444,7 @@ def train_one_seed(
         "seed": seed,
     }
     save_checkpoint(best_model, best_tok, best_cfg, str(out / "best"))
-    shutil.copyfile(paths.raw / "telecom_taxonomy.json", out / "best" / "telecom_taxonomy.json")
+    shutil.copyfile(tax_path, out / "best" / "telecom_taxonomy.json")
     summary = {
         "seed": seed,
         "best": best,
@@ -368,6 +464,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="models/retrain")
     parser.add_argument("--device", default=None)
     parser.add_argument(
+        "--section",
+        default="retrain",
+        help="Section de configs/train.yaml, appliquée par-dessus « retrain » (ex. retrain_offres)",
+    )
+    parser.add_argument(
         "--smoke",
         action="store_true",
         help="Essai rapide : 1 époque, 64 lignes de train, 32 de validation",
@@ -380,6 +481,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--grad-accum", type=int, default=None)
     parser.add_argument("--epochs", type=int, default=None)
+    parser.add_argument(
+        "--max-hours",
+        type=float,
+        default=None,
+        help="Budget de temps : aucune époque ne commence si elle finirait après (ex. 11)",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     for stream in (sys.stdout, sys.stderr):
@@ -389,10 +496,13 @@ def main(argv: list[str] | None = None) -> int:
 
     paths = get_paths()
     tcfg = load_yaml(paths.configs / "train.yaml")
-    cfg = RetrainConfig.from_mapping(tcfg["retrain"])
+    section = dict(tcfg["retrain"])
+    if args.section != "retrain":
+        section.update(tcfg[args.section])
+    cfg = RetrainConfig.from_mapping(section)
     if args.smoke:
         cfg.epochs, cfg.max_train_rows, cfg.max_val_rows, cfg.seeds = 1, 64, 32, (cfg.seeds[0],)
-    for name in ("micro_batch", "grad_accum", "epochs"):
+    for name in ("micro_batch", "grad_accum", "epochs", "max_hours"):
         if getattr(args, name) is not None:
             setattr(cfg, name, getattr(args, name))
     seeds = tuple(args.seeds) if args.seeds else cfg.seeds

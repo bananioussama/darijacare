@@ -95,3 +95,18 @@ Résultats : `docs/qualite.md` §5.
   (le frontal retrouve le nouveau conteneur sans redémarrer).
 - **Aucun GPU dans les conteneurs** : l'image utilise torch CPU ; les évaluations lourdes
   (perturbations, latence GPU) se lancent hors conteneur avec `.venv-gpu`.
+- **Construction trop lente ou en échec dans `uv sync`** (connexion lente : torch pèse 168 Mo ;
+  mesuré à 17 Ko/s, soit environ 7 h pour toutes les dépendances) : le `Dockerfile` attend
+  désormais jusqu'à 10 minutes par téléchargement et réessaie 8 fois. Si `uv.lock` n'a pas
+  changé, le **mode hors ligne** reconstruit le backend sans rien télécharger, à partir d'une
+  image complète déjà construite (seuls le code, la configuration, les fiches et les rapports
+  sont recopiés ; les dépendances sont vérifiées contre `uv.lock`) :
+
+  ```bash
+  docker tag darijacare-backend:local darijacare-backend:base   # une fois, image complète
+  docker compose -f docker-compose.yml -f docker-compose.offline.yml build backend
+  docker compose -f docker-compose.yml -f docker-compose.offline.yml up -d
+  ```
+
+  Après un changement de fiches, ré-indexer Qdrant :
+  `docker compose --profile worker run --rm worker darijacare.rag.cli index`.

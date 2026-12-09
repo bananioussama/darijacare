@@ -1,5 +1,8 @@
 # RAG DarijaCare (Phase 3) — Tableau 21 du cahier des charges.
 kb_dir: kb
+# Valeurs des variables {…} des fiches « catalogue » (domaine Offres, Points, Récompenses et Pass),
+# remplies au moment de la réponse ; une valeur vide n'est jamais inventée (rag/catalogue.py).
+catalogue: kb/offres_points_pass/catalogue.json
 embedder:
   model_path: models/bge-m3                # BAAI/bge-m3 @ 5617a9f61b028005a4858fdac845db406aefb181 (MIT)
   revision: 5617a9f61b028005a4858fdac845db406aefb181

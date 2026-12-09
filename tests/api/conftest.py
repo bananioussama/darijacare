@@ -29,10 +29,8 @@ from tests.unit.test_decision import CFG
 TEST_JWT_KEY = "cle-de-test-uniquement-" + "x" * 32  # test-only signing key
 PASSWORD = "mot-de-passe-de-test-123"
 STAFF_USERS = {
-    "conseiller1": "conseiller",
-    "conseiller2": "conseiller",
-    "ml1": "ml",
     "admin1": "admin",
+    "admin2": "admin",
 }
 
 # keyword in the message -> fake NLU prediction (first match wins)
@@ -130,6 +128,7 @@ def make_settings(**overrides: Any) -> Settings:
         "load_models": False,
         "rate_limit_chat_per_minute": 10_000,
         "rate_limit_login_per_minute": 10_000,
+        "rate_limit_register_per_minute": 10_000,
         "cors_origins": ["http://localhost:5173"],
     }
     values.update(overrides)

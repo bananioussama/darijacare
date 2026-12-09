@@ -1,13 +1,14 @@
-// Connexion du personnel (F-UI-08) : conseiller, ML / data, administrateur.
+// Connexion de l'administrateur (F-UI-08). Les clients se connectent sur /connexion.
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ApiError } from "../api/client";
 import { homeOf, useAuth } from "../lib/auth";
+import AuthShell from "../components/AuthShell";
 import { useTitle } from "../lib/useTitle";
 
 export default function LoginPage() {
-  useTitle("Connexion");
+  useTitle("Connexion administrateur");
   const { login, notice, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -37,7 +38,9 @@ export default function LoginPage() {
     setError(null);
     try {
       const signedIn = await login(username.trim(), password);
-      navigate(from && from !== "/connexion" ? from : homeOf(signedIn.role), { replace: true });
+      navigate(from && from !== "/admin/connexion" ? from : homeOf(signedIn.role), {
+        replace: true,
+      });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Connexion impossible.");
     } finally {
@@ -46,11 +49,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="carte mx-auto max-w-md p-6">
-      <h1 className="titre-page">Connexion du personnel</h1>
+    <AuthShell variant="admin">
+      <h1 className="titre-page">Connexion administrateur</h1>
       <p className="mt-1 text-sm text-texte-2">
-        Réservée aux conseillers, à l'équipe ML / data et aux administrateurs. La session dure 15
-        minutes.
+        Réservée aux administrateurs. La session dure 15 minutes.
       </p>
       {notice && (
         <p className="mt-3 rounded-bouton bg-[#FFF7D6] p-3 text-sm text-[#7A4B00]" role="status">
@@ -96,6 +98,12 @@ export default function LoginPage() {
           {busy ? "Connexion…" : "Se connecter"}
         </button>
       </form>
-    </div>
+      <p className="mt-5 text-center text-sm text-texte-2">
+        Vous êtes client ?{" "}
+        <Link to="/connexion" className="font-semibold text-vif underline">
+          Espace client
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

@@ -1,15 +1,10 @@
-"""Staff routes: login, advisor console (escalations), analytics, administration.
+"""Staff routes: login, escalation console, analytics, administration.
 
-Permissions follow the matrix of the cahier des charges (Table 14):
-
-==============================  ==========  ===========  =======  ======
-Function                        Customer    Advisor      ML       Admin
-==============================  ==========  ===========  =======  ======
-Handle an escalation            --          yes          --       read
-Dashboard                       --          queue only   yes      yes
-Export corrections, KB, models  --          --           yes      yes
-Users and roles                 --          --           --       yes
-==============================  ==========  ===========  =======  ======
+The only staff role is **administrator**: it handles escalations, reads the dashboard,
+exports corrections and manages the knowledge base, the models and the accounts.
+Administrators are created by another administrator (``POST /admin/users``) or with
+``python -m darijacare.api.cli create-user``; there is no staff self-registration.
+Customers create their own accounts (``routes_clients``).
 
 Thresholds and the decision policy are changed in ``configs/decision.yaml`` (versioned,
 identified by its hash on every message), not through the API.
@@ -30,7 +25,9 @@ from sqlalchemy.orm import Session
 from darijacare.api.deps import AppState, get_db, get_state, rate_limit, require_staff
 from darijacare.api.models import (
     ESCALATION_STATUSES,
+    Client,
     ConfigDecision,
+    Conversation,
     Escalade,
     ExecutionEvaluation,
     Feedback,
@@ -41,6 +38,7 @@ from darijacare.api.models import (
     utcnow,
 )
 from darijacare.api.schemas import (
+    ClientAdminOut,
     EscalationDetail,
     EscalationOut,
     EscalationUpdate,
@@ -61,13 +59,7 @@ from darijacare.api.security import (
 log = logging.getLogger("darijacare.api.staff")
 router = APIRouter()
 
-ADVISOR = require_staff("conseiller")
-QUEUE_READERS = require_staff("conseiller", "admin")
-DASHBOARD = require_staff("ml", "admin")
-QUEUE_STATS = require_staff("conseiller", "ml", "admin")
-ML_ADMIN = require_staff("ml", "admin")
 ADMIN = require_staff("admin")
-ANY_STAFF = require_staff("conseiller", "ml", "admin")
 login_limit = Depends(rate_limit("login", "rate_limit_login_per_minute"))
 
 
@@ -78,12 +70,18 @@ login_limit = Depends(rate_limit("login", "rate_limit_login_per_minute"))
 def login(
     body: LoginIn, db: Session = Depends(get_db), state: AppState = Depends(get_state)
 ) -> TokenOut:
-    """Staff login: Argon2id check, then a 15-minute access token."""
+    """Administrator login: Argon2id check, then a 15-minute access token."""
     user = db.scalar(select(Utilisateur).where(Utilisateur.username == body.username))
     # Same work whether the account exists or not (no username enumeration by timing).
     valid = verify_password(user.password_hash if user else DUMMY_HASH, body.password)
     if user is None or not valid or not user.active:
         log.warning("connexion refusée", extra={"action": "connexion_refusee"})
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Identifiants invalides.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if user.pending or user.role != "admin":
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "Identifiants invalides.",
@@ -96,7 +94,7 @@ def login(
 
 
 @router.get("/auth/me", response_model=UserOut, tags=["auth"])
-def me(user: Utilisateur = Depends(ANY_STAFF)) -> UserOut:
+def me(user: Utilisateur = Depends(ADMIN)) -> UserOut:
     """The connected staff account."""
     return UserOut.model_validate(user)
 
@@ -128,7 +126,7 @@ def escalation_queue(
     statuses: list[str] = Query(["nouveau", "en_cours"], alias="status"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    _user: Utilisateur = Depends(QUEUE_READERS),
+    _user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
 ) -> list[EscalationOut]:
     """Queue sorted by priority (highest first), then by arrival time."""
@@ -157,7 +155,7 @@ def get_escalation(db: Session, escalation_id: uuid.UUID) -> Escalade:
 @router.get("/escalades/{escalation_id}", response_model=EscalationDetail, tags=["escalades"])
 def escalation_detail(
     escalation_id: uuid.UUID,
-    _user: Utilisateur = Depends(QUEUE_READERS),
+    _user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> EscalationDetail:
@@ -193,7 +191,7 @@ def escalation_detail(
 def update_escalation(
     escalation_id: uuid.UUID,
     body: EscalationUpdate,
-    user: Utilisateur = Depends(ADVISOR),
+    user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> EscalationOut:
@@ -205,7 +203,9 @@ def update_escalation(
     e = get_escalation(db, escalation_id)
     now = utcnow()
     if body.action == "prendre":
-        if e.status != "nouveau":
+        # An "en_cours" case whose owner account was deleted (advisor_id null) is reclaimable.
+        orphan = e.status == "en_cours" and e.advisor_id is None
+        if e.status != "nouveau" and not orphan:
             raise HTTPException(status.HTTP_409_CONFLICT, "Escalade déjà prise ou clôturée.")
         e.status, e.advisor_id, e.taken_at = "en_cours", user.id, now
     else:
@@ -215,7 +215,7 @@ def update_escalation(
             )
         if e.advisor_id != user.id:
             raise HTTPException(
-                status.HTTP_403_FORBIDDEN, "Escalade prise par un autre conseiller."
+                status.HTTP_403_FORBIDDEN, "Escalade prise par un autre administrateur."
             )
         if body.corrected_intent is not None:
             if body.corrected_intent not in state.intents:
@@ -242,7 +242,7 @@ def update_escalation(
 @router.get("/analytics/summary", tags=["analytique"])
 def analytics_summary(
     days: int = Query(30, ge=1, le=365),
-    _user: Utilisateur = Depends(DASHBOARD),
+    _user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> dict[str, Any]:
@@ -306,7 +306,7 @@ def analytics_summary(
 
 @router.get("/analytics/escalades", tags=["analytique"])
 def analytics_escalations(
-    _user: Utilisateur = Depends(QUEUE_STATS), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
     """Queue counts by status and priority level (advisors' limited view of the dashboard)."""
     by_status = db.execute(select(Escalade.status, func.count()).group_by(Escalade.status)).all()
@@ -326,7 +326,7 @@ def analytics_escalations(
 
 @router.get("/feedback/export", tags=["feedback"])
 def export_corrections(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[dict[str, Any]]:
     """Intent corrections (customers and advisors), to enrich the gold set."""
     rows = db.execute(
@@ -352,7 +352,7 @@ def export_corrections(
 
 @router.get("/kb/fiches", tags=["base de connaissances"])
 def kb_fiches(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[dict[str, Any]]:
     """Fiches of the knowledge base (edited in ``kb/``, mirrored at start-up)."""
     rows = db.scalars(select(FicheKB).order_by(FicheKB.fiche_id, FicheKB.lang))
@@ -368,7 +368,7 @@ def kb_fiches(
 
 @router.get("/models", tags=["modèles"])
 def models(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[dict[str, Any]]:
     """NLU model versions and their evaluations."""
     return [
@@ -389,7 +389,7 @@ def models(
 
 @router.get("/config/decision", tags=["configuration"])
 def decision_config(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
     """Active decision configuration (read only: it lives in ``configs/decision.yaml``)."""
     row = db.scalar(select(ConfigDecision).where(ConfigDecision.active.is_(True)))
@@ -410,7 +410,7 @@ def decision_config(
 def create_user(
     body: UserIn, _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> UserOut:
-    """Create a staff account (password stored as an Argon2id hash)."""
+    """Create an administrator account (password stored as an Argon2id hash)."""
     if db.scalar(select(Utilisateur).where(Utilisateur.username == body.username)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Identifiant déjà utilisé.")
     user = Utilisateur(
@@ -426,8 +426,34 @@ def create_user(
 def list_users(
     _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[UserOut]:
-    """Staff accounts."""
+    """Administrator accounts."""
     return [
         UserOut.model_validate(u)
         for u in db.scalars(select(Utilisateur).order_by(Utilisateur.username))
+    ]
+
+
+@router.get("/admin/clients", response_model=list[ClientAdminOut], tags=["administration"])
+def list_clients(
+    _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
+) -> list[ClientAdminOut]:
+    """Customer accounts with their number of conversations (never their messages)."""
+    counts: dict[uuid.UUID, int] = {
+        client_id: int(n)
+        for client_id, n in db.execute(
+            select(Conversation.client_id, func.count())
+            .where(Conversation.client_id.is_not(None))
+            .group_by(Conversation.client_id)
+        ).tuples()
+        if client_id is not None
+    }
+    return [
+        ClientAdminOut(
+            id=c.id,
+            username=c.username,
+            active=c.active,
+            created_at=c.created_at,
+            conversations=counts.get(c.id, 0),
+        )
+        for c in db.scalars(select(Client).order_by(Client.created_at.desc()))
     ]

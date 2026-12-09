@@ -64,7 +64,7 @@ def test_filter_has_no_false_positive_on_kb_and_examples(guard: InputGuard) -> N
         for f in fiches.values()
         for lang in LANGS
     ]
-    assert len(parts) == 225
+    assert len(parts) == (75 + 27) * 3  # 27 fiches « catalogue » (domaine offres)
     assert [p[:40] for p in parts if guard.injection_pattern(p)] == []
     assert all(guard.check(t).allowed for t in UI_EXAMPLES)
 

@@ -20,6 +20,7 @@ dist/
 /data/raw/
 /data/interim/
 /data/processed/
+/data/domains/
 /models/
 *.safetensors
 *.bin
@@ -46,6 +47,7 @@ mlflow.db
 
 # Prédictions NLU (régénérables : python -m darijacare.nlu.cli evaluate ...)
 reports/nlu/**/predictions.jsonl
+reports/nlu/**/*_predictions.jsonl
 reports/nlu/**/intent_gold_category.jsonl
 reports/rag/**/query_cache.*
 /data/qdrant/
@@ -67,3 +69,4 @@ reports/quality/load/
 
 # Prédictions sur messages perturbés (régénérables : make quality-robustness)
 reports/quality/robustness/
+/backups/

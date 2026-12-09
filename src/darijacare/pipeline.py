@@ -117,6 +117,7 @@ def build_assistant(
     from darijacare.config import get_paths, load_yaml
     from darijacare.nlu.cli import load_train_config, model_spec
     from darijacare.nlu.service import LayaTelecomModel
+    from darijacare.rag.catalogue import Catalogue
     from darijacare.rag.cli import load_rag_config, make_embedder, make_retriever
     from darijacare.rag.kb import load_kb
 
@@ -137,6 +138,12 @@ def build_assistant(
         InputGuard.from_config(decision_cfg["input"]),
         nlu,
         DecisionPolicy(decision_cfg),
-        Responder(fiches, max_chars=decision_cfg["input"]["max_chars"]),
+        Responder(
+            fiches,
+            max_chars=decision_cfg["input"]["max_chars"],
+            catalogue=Catalogue.load(paths.root / rag_cfg["catalogue"])
+            if rag_cfg.get("catalogue")
+            else None,
+        ),
         retriever,
     )

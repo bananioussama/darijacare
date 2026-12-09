@@ -17,9 +17,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from darijacare.api.models import Utilisateur
+from darijacare.api.models import Client, Utilisateur
 from darijacare.api.ratelimit import RateLimiter
-from darijacare.api.security import SESSION, STAFF, Principal, TokenError, decode_token
+from darijacare.api.security import ACCOUNT, SESSION, STAFF, Principal, TokenError, decode_token
 from darijacare.api.service import ChatService
 from darijacare.api.settings import Settings
 from darijacare.rag.kb import Fiche
@@ -57,7 +57,9 @@ def get_db(state: AppState = Depends(get_state)) -> Iterator[Session]:
         yield db
 
 
-_bearer = HTTPBearer(auto_error=False, description="Jeton de session client ou jeton conseiller")
+_bearer = HTTPBearer(
+    auto_error=False, description="Jeton de session, de compte client ou d'administrateur"
+)
 
 
 def get_principal(
@@ -90,6 +92,31 @@ def require_session(principal: Principal | None = Depends(get_principal)) -> Pri
     return principal
 
 
+def require_client(
+    principal: Principal | None = Depends(get_principal), db: Session = Depends(get_db)
+) -> Client:
+    """An active customer account (re-read from the database on every request)."""
+    if principal is None:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Connexion requise.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if principal.kind != ACCOUNT:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Réservé à un compte client.")
+    try:
+        client = db.get(Client, uuid.UUID(principal.subject))
+    except ValueError:
+        client = None
+    if client is None or not client.active:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Compte inconnu ou désactivé : reconnectez-vous.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return client
+
+
 def require_staff(*roles: str) -> Callable[..., Utilisateur]:
     """Dependency accepting active staff accounts whose role is in ``roles``."""
 
@@ -108,7 +135,7 @@ def require_staff(*roles: str) -> Callable[..., Utilisateur]:
             user = db.get(Utilisateur, uuid.UUID(principal.subject))
         except ValueError:
             user = None
-        if user is None or not user.active or user.role != principal.role:
+        if user is None or not user.active or user.pending or user.role != principal.role:
             raise HTTPException(
                 status.HTTP_401_UNAUTHORIZED,
                 "Compte inactif ou modifié : reconnectez-vous.",

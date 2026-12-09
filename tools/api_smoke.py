@@ -2,8 +2,8 @@
 
     DARIJACARE_SMOKE_PASSWORD=... python tools/api_smoke.py --base-url http://127.0.0.1:8000
 
-Needs the staff accounts ``conseiller1`` and ``ml1`` (same password, read from the
-environment). Every message below is fictional; numbers are masked by the API.
+Needs an administrator account ``admin1`` (password read from the environment).
+Every message below is fictional; numbers are masked by the API.
 """
 
 from __future__ import annotations
@@ -139,13 +139,13 @@ def main() -> int:
 
         # Advisor console
         tokens = {}
-        for name in ("conseiller1", "ml1"):
+        for name in ("admin1",):
             r = client.post("/auth/login", json={"username": name, "password": password})
             r.raise_for_status()
             tokens[name] = {"Authorization": f"Bearer {r.json()['access_token']}"}
-        queue = client.get("/escalades", headers=tokens["conseiller1"]).json()
+        queue = client.get("/escalades", headers=tokens["admin1"]).json()
         lines += [
-            "## Console conseiller",
+            "## Console des escalades",
             "",
             "| Dossier | Priorité | Niveau | Intention | Écriture |",
             "|---|---|---|---|---|",
@@ -156,14 +156,14 @@ def main() -> int:
             for e in queue
         ]
         top = queue[0]
-        detail = client.get(f"/escalades/{top['id']}", headers=tokens["conseiller1"]).json()
+        detail = client.get(f"/escalades/{top['id']}", headers=tokens["admin1"]).json()
         taken = client.patch(
-            f"/escalades/{top['id']}", json={"action": "prendre"}, headers=tokens["conseiller1"]
+            f"/escalades/{top['id']}", json={"action": "prendre"}, headers=tokens["admin1"]
         ).json()
         closed = client.patch(
             f"/escalades/{top['id']}",
             json={"action": "cloturer", "corrected_intent": detail["message"]["intent"]},
-            headers=tokens["conseiller1"],
+            headers=tokens["admin1"],
         ).json()
         lines += [
             "",
@@ -179,7 +179,7 @@ def main() -> int:
             out, ms = send(client, LATENCY_MESSAGES[i % len(LATENCY_MESSAGES)])
             totals.append(ms)
             servers.append(out["done"]["latency_ms"].get("total", 0.0))
-        summary = client.get("/analytics/summary", headers=tokens["ml1"]).json()
+        summary = client.get("/analytics/summary", headers=tokens["admin1"]).json()
         lines += [
             f"## Latence ({args.latency_runs} messages, CPU)",
             "",

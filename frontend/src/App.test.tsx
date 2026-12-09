@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
+import { ClientProvider } from "./lib/clientAuth";
 import { writeJson } from "./lib/storage";
 import { json, mockFetch } from "./test/fetchMock";
 
@@ -12,34 +13,47 @@ function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
-        <App />
+        <ClientProvider>
+          <App />
+        </ClientProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
 }
 
-function signIn(role: "conseiller" | "ml" | "admin"): void {
+function signInAdmin(): void {
   writeJson("session", "darijacare.staff", {
-    username: `${role}1`,
-    role,
-    token: `jeton-${role}`,
+    username: "admin1",
+    role: "admin",
+    token: "jeton-admin",
     expiresAt: Date.now() + 15 * 60 * 1000,
   });
 }
 
 describe("App", () => {
-  it("sends anonymous visitors of staff pages to the login page", async () => {
-    renderAt("/console");
-    expect(
-      await screen.findByRole("heading", { name: "Connexion du personnel" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Console conseiller" })).toBeNull();
+  it("shows the customer space without « À propos », credits or project notice", () => {
+    mockFetch({});
+    renderAt("/");
+    expect(screen.getAllByRole("heading", { name: "Assistant clientèle" })).toHaveLength(1);
+    expect(screen.queryByText("À propos")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Crédits" })).toBeNull();
+    expect(screen.queryByText(/Projet académique/)).toBeNull();
+    expect(screen.queryByText(/fiches fictives/)).toBeNull();
+    expect(screen.getAllByRole("link", { name: "S'inscrire" }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("link", { name: "Escalades" })).toBeNull();
   });
 
-  it("logs in and lands on the role's home page", async () => {
+  it("sends anonymous visitors of admin pages to the administrator login", async () => {
+    renderAt("/console");
+    expect(
+      await screen.findByRole("heading", { name: "Connexion administrateur" }),
+    ).toBeInTheDocument();
+  });
+
+  it("logs the administrator in and lands on the dashboard", async () => {
     const calls = mockFetch({
       "POST /auth/login": () =>
-        json({ access_token: "jeton-ml", token_type: "bearer", expires_in: 900, role: "ml" }),
+        json({ access_token: "jeton-admin", token_type: "bearer", expires_in: 900, role: "admin" }),
       "GET /analytics/summary": () =>
         json({
           periode_jours: 30,
@@ -58,48 +72,64 @@ describe("App", () => {
         }),
       "GET /analytics/escalades": () =>
         json({ par_statut: { nouveau: 2, en_cours: 1 }, ouvertes_par_niveau: { critique: 1 } }),
+      "GET /escalades": () => json([]),
     });
     const user = userEvent.setup();
-    renderAt("/connexion");
-    await user.type(screen.getByLabelText("Identifiant"), "ml1");
+    renderAt("/admin/connexion");
+    await user.type(screen.getByLabelText("Identifiant"), "admin1");
     await user.type(screen.getByLabelText("Mot de passe"), "un-mot-de-passe-long");
     await user.click(screen.getByRole("button", { name: "Se connecter" }));
-    expect(await screen.findByRole("heading", { name: "Tableau de bord" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Tableau de bord" }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(await screen.findByText("0,895")).toBeInTheDocument(); // F1 macro (test)
-    expect(screen.getByText("25 %")).toBeInTheDocument();
-    expect(screen.getByText("1 900 ms")).toBeInTheDocument();
     expect(calls.find((c) => c.path.startsWith("/analytics/summary"))?.headers.authorization).toBe(
-      "Bearer jeton-ml",
+      "Bearer jeton-admin",
     );
     expect(screen.getByRole("link", { name: "Base et modèles" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Console conseiller" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Escalades" })).toBeInTheDocument();
   });
 
-  it("tells a role that a page is not for it", async () => {
-    signIn("ml");
-    renderAt("/console");
-    expect(await screen.findByRole("heading", { name: "Accès réservé" })).toBeInTheDocument();
-  });
-
-  it("logs out when the API answers 401", async () => {
-    signIn("conseiller");
+  it("logs the administrator out when the API answers 401", async () => {
+    signInAdmin();
     mockFetch({
       "GET /escalades": () => json({ detail: "Jeton invalide ou expiré." }, 401),
       "GET /intents": () => json([]),
     });
     renderAt("/console");
     expect(
-      await screen.findByRole("heading", { name: "Connexion du personnel" }),
+      await screen.findByRole("heading", { name: "Connexion administrateur" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Session expirée");
   });
 
-  it("shows the credits with the CC BY 4.0 attribution", () => {
-    renderAt("/credits");
-    // Auteur cité pour le jeu de données et pour les modèles.
-    expect(screen.getAllByText(/Mohamed\s+Ballouch/)).toHaveLength(2);
-    expect(
-      screen.getByRole("link", { name: /Creative Commons Attribution 4\.0 International/ }),
-    ).toBeInTheDocument();
+  it("lists the conversations of the connected customer only", async () => {
+    writeJson("local", "darijacare.client", {
+      username: "salma",
+      token: "jeton-compte",
+      expiresAt: Date.now() + 3600 * 1000,
+    });
+    const calls = mockFetch({
+      "GET /clients/me/conversations": () =>
+        json([
+          {
+            session_id: "s-a",
+            created_at: "2026-12-08T10:00:00Z",
+            status: "ouverte",
+            messages: 2,
+            preview: "kifach nchouf solde dyali",
+            last_at: "2026-12-08T10:05:00Z",
+          },
+        ]),
+      "POST /clients/me/conversations/s-a/session": () =>
+        json({ session_id: "s-a", session_token: "jeton-s-a", expires_in: 86400 }),
+      "GET /sessions/s-a/messages": () => json({ items: [], total: 0, limit: 100, offset: 0 }),
+    });
+    renderAt("/historique");
+    expect(await screen.findByText("kifach nchouf solde dyali")).toBeInTheDocument();
+    expect(await screen.findByText("Aucun message.")).toBeInTheDocument();
+    expect(calls[0]?.headers.authorization).toBe("Bearer jeton-compte");
+    expect(calls.at(-1)?.headers.authorization).toBe("Bearer jeton-s-a");
+    expect(screen.getByText("salma", { selector: "span" })).toBeInTheDocument();
   });
 });

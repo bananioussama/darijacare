@@ -1,11 +1,13 @@
 """Passwords (Argon2id), tokens (JWT HS256) and role checks done on the server.
 
-Two kinds of tokens share the signing key:
+Three kinds of tokens share the signing key:
 
-* ``staff``: issued by ``POST /auth/login`` to an advisor, ML or admin account,
-  valid 15 minutes (cahier des charges, Table 32);
-* ``session``: issued to an anonymous customer when a conversation is opened; it
-  only gives access to that conversation (a session sees only its own messages).
+* ``staff``: issued by ``POST /auth/login`` to an administrator, valid 15 minutes
+  (cahier des charges, Table 32);
+* ``account``: issued by ``POST /clients/login`` (or ``/clients/register``) to a customer
+  account; it lists the account's own conversations and opens session tokens for them;
+* ``session``: issued when a conversation is opened; it only gives access to that
+  conversation (a session sees only its own messages).
 
 Roles follow the permission matrix of the cahier des charges (Table 14).
 """
@@ -23,6 +25,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 ALGORITHM = "HS256"
 STAFF = "staff"
 SESSION = "session"
+ACCOUNT = "account"
 CLIENT_ROLE = "client"
 
 _hasher = PasswordHasher()  # Argon2id with the argon2-cffi defaults (RFC 9106 profile)
@@ -48,11 +51,11 @@ DUMMY_HASH = hash_password("compte-inexistant")
 
 @dataclass(frozen=True)
 class Principal:
-    """Who is calling: a staff account or an anonymous customer session."""
+    """Who is calling: a staff account, a customer account or a conversation session."""
 
     kind: str
     subject: str
-    """User id (staff) or session id (customer)."""
+    """User id (staff), client id (account) or session id (session)."""
     role: str
 
 
@@ -82,8 +85,8 @@ def decode_token(key: str, token: str) -> Principal:
     except jwt.InvalidTokenError as e:  # includes ExpiredSignatureError
         raise TokenError(str(e)) from e
     kind, role = claims.get("typ"), claims.get("role")
-    if kind not in (STAFF, SESSION) or not isinstance(role, str):
+    if kind not in (STAFF, SESSION, ACCOUNT) or not isinstance(role, str):
         raise TokenError("type de jeton inconnu")
-    if kind == SESSION and role != CLIENT_ROLE:
+    if kind in (SESSION, ACCOUNT) and role != CLIENT_ROLE:
         raise TokenError("jeton de session incohérent")
     return Principal(kind, str(claims["sub"]), role)

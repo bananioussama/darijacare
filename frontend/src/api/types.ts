@@ -2,7 +2,8 @@
 
 export type Script = "arabic" | "arabizi" | "mixed";
 export type Lang = "fr" | "ar" | "arabizi";
-export type Role = "conseiller" | "ml" | "admin";
+/** Seul rôle du personnel : administrateur. */
+export type Role = "admin";
 export type EscalationStatus = "nouveau" | "en_cours" | "cloture";
 export type PriorityLevel = "critique" | "haute" | "normale" | "basse";
 
@@ -162,6 +163,33 @@ export interface UserOut {
   role: Role;
   active: boolean;
   created_at: string;
+}
+
+/** Jeton d'un compte client (POST /clients/login ou /clients/register). */
+export interface ClientTokenOut {
+  access_token: string;
+  token_type: "bearer";
+  expires_in: number;
+  username: string;
+}
+
+/** Compte client vu par un administrateur (jamais le contenu des messages). */
+export interface ClientAdminOut {
+  id: string;
+  username: string;
+  active: boolean;
+  created_at: string;
+  conversations: number;
+}
+
+/** Une conversation du client connecté (GET /clients/me/conversations). */
+export interface ConversationSummary {
+  session_id: string;
+  created_at: string;
+  status: string;
+  messages: number;
+  preview: string;
+  last_at: string | null;
 }
 
 export interface EscalationOut {

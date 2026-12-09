@@ -32,6 +32,7 @@ from darijacare.api.reference import (
     sync_evaluations,
     sync_knowledge_base,
 )
+from darijacare.api.routes_clients import router as clients_router
 from darijacare.api.routes_public import router as public_router
 from darijacare.api.routes_staff import router as staff_router
 from darijacare.api.service import ChatService
@@ -201,5 +202,6 @@ def create_app(
         return JSONResponse({"detail": "Erreur interne."}, status_code=500)
 
     app.include_router(public_router)
+    app.include_router(clients_router)
     app.include_router(staff_router)
     return app

@@ -1,88 +1,193 @@
-// Coquille de l'application : barre latérale violet nuit (maquettes Figures 12 et 13),
-// menu repliable sur mobile, lien d'évitement vers le contenu.
+// Coquille de l'application : barre latérale violet nuit fixe (bureau), menu repliable sur
+// mobile, lien d'évitement vers le contenu. Les entrées de l'administrateur n'apparaissent
+// qu'après sa connexion ; l'API revérifie toujours les droits.
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
 import type { Role } from "../api/types";
 import { useAuth } from "../lib/auth";
+import { useClient } from "../lib/clientAuth";
+import { BrandMark, Icon, type IconName } from "./Icons";
 
 interface NavItem {
   to: string;
   label: string;
+  icon: IconName;
   roles: Role[] | null;
+  group: "client" | "personnel";
 }
 
 const NAV: NavItem[] = [
-  { to: "/", label: "Assistant", roles: null },
-  { to: "/historique", label: "Historique de session", roles: null },
-  { to: "/console", label: "Console conseiller", roles: ["conseiller", "admin"] },
-  { to: "/tableau-de-bord", label: "Tableau de bord", roles: ["conseiller", "ml", "admin"] },
-  { to: "/administration", label: "Base et modèles", roles: ["ml", "admin"] },
-  { to: "/credits", label: "Crédits", roles: null },
+  { to: "/", label: "Assistant", icon: "chat", roles: null, group: "client" },
+  {
+    to: "/historique",
+    label: "Mes conversations",
+    icon: "history",
+    roles: null,
+    group: "client",
+  },
+  {
+    to: "/console",
+    label: "Escalades",
+    icon: "headset",
+    roles: ["admin"],
+    group: "personnel",
+  },
+  {
+    to: "/tableau-de-bord",
+    label: "Tableau de bord",
+    icon: "chart",
+    roles: ["admin"],
+    group: "personnel",
+  },
+  {
+    to: "/administration",
+    label: "Base et modèles",
+    icon: "database",
+    roles: ["admin"],
+    group: "personnel",
+  },
 ];
 
-const ROLE_LABELS: Record<Role, string> = {
-  conseiller: "Conseiller",
-  ml: "ML / data",
-  admin: "Administrateur",
+const GROUP_LABELS: Record<NavItem["group"], string> = {
+  client: "Client",
+  personnel: "Administration",
 };
+
+const LINK =
+  "group relative flex min-h-11 items-center gap-3 rounded-bouton px-3 text-sm font-medium transition focus-visible:outline-lumineux";
+
+function linkClass(isActive: boolean): string {
+  return `${LINK} ${
+    isActive
+      ? "bg-white/10 text-white before:absolute before:inset-y-2 before:-start-3 before:w-1 before:rounded-full before:bg-lumineux"
+      : "text-lavande/85 hover:bg-white/5 hover:text-white"
+  }`;
+}
+
+function initials(name: string): string {
+  const [first = "", second = ""] = name.split(/[.\s_-]+/).filter(Boolean);
+  return (second ? first.charAt(0) + second.charAt(0) : name.slice(0, 2)).toUpperCase();
+}
+
+function AccountCard({
+  name,
+  subtitle,
+  onLogout,
+}: {
+  name: string;
+  subtitle: string;
+  onLogout: () => void;
+}) {
+  return (
+    <>
+      <div className="flex items-center gap-3 rounded-bouton bg-white/5 p-3">
+        <span
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-lumineux to-vif text-sm font-bold text-white"
+          aria-hidden="true"
+        >
+          {initials(name)}
+        </span>
+        <p className="min-w-0 leading-tight text-lavande/85">
+          <span className="block truncate font-semibold text-white">{name}</span>
+          {subtitle}
+        </p>
+      </div>
+      <button
+        type="button"
+        className="bouton w-full bg-white/10 text-white hover:bg-white/15 focus-visible:outline-lumineux"
+        onClick={onLogout}
+      >
+        <Icon name="logout" className="size-4" />
+        Se déconnecter
+      </button>
+    </>
+  );
+}
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { client, logout: clientLogout } = useClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const items = NAV.filter(
     (item) => item.roles === null || (user && item.roles.includes(user.role)),
   );
+  const groups = (["client", "personnel"] as const)
+    .map((group) => ({ group, entries: items.filter((item) => item.group === group) }))
+    .filter(({ entries }) => entries.length > 0);
 
   const nav = (
-    <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-1">
-      {items.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.to === "/"}
-          onClick={() => setMenuOpen(false)}
-          className={({ isActive }) =>
-            `flex min-h-11 items-center rounded-bouton px-3 text-sm font-semibold focus-visible:outline-lumineux ${
-              isActive ? "bg-vif text-white" : "text-lavande hover:bg-profond"
-            }`
-          }
-        >
-          {item.label}
-        </NavLink>
-      ))}
-      <div className="mt-auto space-y-2 border-t border-profond pt-4 text-sm text-lavande">
-        {user ? (
-          <>
-            <p>
-              <span className="font-semibold text-white">{user.username}</span>
-              <br />
-              {ROLE_LABELS[user.role]}
-            </p>
-            <button
-              type="button"
-              className="bouton w-full bg-profond text-white hover:bg-vif focus-visible:outline-lumineux"
-              onClick={() => logout()}
+    <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-6">
+      {groups.map(({ group, entries }) => (
+        <div key={group} className="space-y-1">
+          <p className="px-3 pb-1 text-[0.7rem] font-semibold tracking-[0.14em] text-lavande/60 uppercase">
+            {GROUP_LABELS[group]}
+          </p>
+          {entries.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === "/"}
+              onClick={() => setMenuOpen(false)}
+              className={({ isActive }) => linkClass(isActive)}
             >
-              Se déconnecter
-            </button>
-          </>
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    name={item.icon}
+                    className={`size-5 ${isActive ? "text-lumineux" : "text-lavande/70 group-hover:text-white"}`}
+                  />
+                  {item.label}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      ))}
+
+      <div className="mt-auto space-y-3 border-t border-white/10 pt-5 text-sm">
+        {user ? (
+          <AccountCard name={user.username} subtitle="Administrateur" onLogout={() => logout()} />
+        ) : client ? (
+          <AccountCard
+            name={client.username}
+            subtitle="Compte client"
+            onLogout={() => clientLogout()}
+          />
         ) : (
-          <NavLink
-            to="/connexion"
-            state={{ from: location.pathname }}
-            onClick={() => setMenuOpen(false)}
-            className="flex min-h-11 items-center rounded-bouton px-3 font-semibold text-lavande hover:bg-profond focus-visible:outline-lumineux"
-          >
-            Connexion du personnel
-          </NavLink>
+          <>
+            <NavLink
+              to="/connexion"
+              state={{ from: location.pathname }}
+              onClick={() => setMenuOpen(false)}
+              className={({ isActive }) => linkClass(isActive)}
+            >
+              <Icon name="login" className="size-5 text-lavande/70 group-hover:text-white" />
+              Se connecter
+            </NavLink>
+            <NavLink
+              to="/inscription"
+              onClick={() => setMenuOpen(false)}
+              className="bouton w-full bg-linear-to-b from-vif to-profond text-white shadow-lg shadow-black/20 hover:brightness-110 focus-visible:outline-lumineux"
+            >
+              <Icon name="userPlus" className="size-4" />
+              S'inscrire
+            </NavLink>
+          </>
         )}
-        <p className="text-xs leading-relaxed">
-          Projet académique : données synthétiques, fiches fictives, aucun système réel.
-        </p>
       </div>
     </nav>
+  );
+
+  const brand = (
+    <div className="flex items-center gap-3">
+      <BrandMark />
+      <div className="leading-tight">
+        <p className="text-lg font-bold tracking-tight text-white">DarijaCare</p>
+        <p className="text-xs text-lavande/70">Service client en darija</p>
+      </div>
+    </div>
   );
 
   return (
@@ -93,29 +198,39 @@ export default function Layout() {
       >
         Aller au contenu
       </a>
-      <header className="flex items-center justify-between bg-nuit px-4 py-2 lg:hidden">
-        <span className="text-lg font-bold text-white">DarijaCare</span>
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between bg-nuit px-4 shadow-lg lg:hidden">
+        {brand}
         <button
           type="button"
-          className="bouton bg-profond text-white focus-visible:outline-lumineux"
+          className="bouton bg-white/10 text-white hover:bg-white/15 focus-visible:outline-lumineux"
           aria-expanded={menuOpen}
           aria-controls="menu-mobile"
           onClick={() => setMenuOpen((open) => !open)}
         >
+          <Icon name={menuOpen ? "close" : "menu"} className="size-5" />
           {menuOpen ? "Fermer le menu" : "Menu"}
         </button>
       </header>
       {menuOpen && (
-        <div id="menu-mobile" className="flex flex-col bg-nuit p-4 lg:hidden">
+        <div
+          id="menu-mobile"
+          className="fixed inset-x-0 top-16 bottom-0 z-30 flex flex-col overflow-y-auto bg-nuit p-5 lg:hidden"
+        >
           {nav}
         </div>
       )}
-      <aside className="hidden w-64 shrink-0 flex-col gap-6 bg-nuit p-5 lg:flex">
-        <p className="text-xl font-bold text-white">DarijaCare</p>
+      <aside className="hidden w-72 shrink-0 flex-col gap-8 bg-linear-to-b from-nuit to-nuit-2 px-6 py-7 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:overflow-y-auto">
+        {brand}
         {nav}
       </aside>
-      <main id="contenu" tabIndex={-1} className="min-w-0 flex-1 p-4 lg:p-6">
-        <Outlet />
+      <main
+        id="contenu"
+        tabIndex={-1}
+        className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9"
+      >
+        <div className="mx-auto max-w-7xl">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

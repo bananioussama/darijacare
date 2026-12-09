@@ -43,7 +43,10 @@ def run_decision(split: str, nlu_model: str) -> dict[str, Any]:
         with_persona_parts(gold), pred, ["script", "ville", "profession", "generator", "round"]
     )
     summary.update({"split": split, "nlu_model": nlu_model})
+    # The served model's report stays at the top level; other models get their own folder.
     out = paths.reports / "quality"
+    if nlu_model != "v5":
+        out = out / "decision" / nlu_model
     write_json(summary, out / f"decision_{split}.json")
     write_text(decision_markdown(summary), out / f"decision_{split}.md")
     return summary
@@ -208,15 +211,26 @@ def _progress(kind: str, done: int, total: int) -> None:
 
 
 def run_robustness(
-    split: str, nlu_model: str, device: str | None, kinds: list[str], seed: int
+    split: str,
+    nlu_model: str,
+    device: str | None,
+    kinds: list[str],
+    seed: int,
+    checkpoint: Path | None = None,
 ) -> dict[str, Any]:
-    """Perturb a labelled split, predict through the production path, compare."""
+    """Perturb a labelled split, predict through the production path, compare.
+
+    With ``checkpoint`` (a laya folder, e.g. a retrained model evaluated under the name
+    ``nlu_model``), the report goes to ``reports/quality/robustness/<nlu_model>/`` so the
+    report of the served model is kept.
+    """
     import pandas as pd
 
     from darijacare.guards.input_guard import InputGuard
     from darijacare.io import write_jsonl
     from darijacare.nlu.cli import _service, load_train_config
     from darijacare.nlu.evaluate import run_predictions
+    from darijacare.nlu.service import LayaTelecomModel
     from darijacare.quality.robustness import compare, perturb_texts, production_text
 
     paths = get_paths()
@@ -237,7 +251,13 @@ def run_robustness(
                 raise ValueError(f"{path} ne correspond pas au split")
         else:
             if service is None:
-                service = _service(paths, load_train_config(paths), nlu_model, device)
+                service = (
+                    LayaTelecomModel(
+                        paths.root / checkpoint, device=device, model_version=nlu_model
+                    )
+                    if checkpoint is not None
+                    else _service(paths, load_train_config(paths), nlu_model, device)
+                )
             frame = gold.assign(text=[production_text(guard, t) for t in texts])
             pred = run_predictions(service, frame, progress=partial(_progress, kind))
             pred.insert(1, "text", texts)
@@ -245,7 +265,7 @@ def run_robustness(
         perturbed[kind] = (texts, pred)
     report = compare(gold, reference, perturbed)
     report.update({"split": split, "nlu_model": nlu_model, "seed": seed})
-    out = paths.reports / "quality"
+    out = paths.reports / "quality" if checkpoint is None else cache.parent
     write_json(report, out / f"robustness_{split}.json")
     write_text(robustness_markdown(report), out / f"robustness_{split}.md")
     return report
@@ -496,6 +516,12 @@ def main(argv: list[str] | None = None) -> int:
     rob.add_argument("--device", default=None)
     rob.add_argument("--kinds", nargs="+", default=None)
     rob.add_argument("--seed", type=int, default=None)
+    rob.add_argument(
+        "--checkpoint",
+        type=Path,
+        default=None,
+        help="dossier d'un checkpoint laya (ex. models/retrain/seed42/best), nommé par --nlu-model",
+    )
     lat = sub.add_parser("latency", help="banc de latence du NLU (CPU ou GPU)")
     lat.add_argument("--device", default="cpu")
     lat.add_argument("--n", type=int, default=200)
@@ -529,7 +555,14 @@ def main(argv: list[str] | None = None) -> int:
             if args.seed is not None
             else int(load_yaml(get_paths().configs / "train.yaml")["seed"])
         )
-        r = run_robustness(args.split, args.nlu_model, args.device, args.kinds or list(KINDS), seed)
+        r = run_robustness(
+            args.split,
+            args.nlu_model,
+            args.device,
+            args.kinds or list(KINDS),
+            seed,
+            args.checkpoint,
+        )
         for kind, m in r["perturbations"].items():
             log.info("%s : baisse %.2f points", kind, m["baisse_f1_points"])
     if args.cmd == "decision":
