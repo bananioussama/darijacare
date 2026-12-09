@@ -162,7 +162,8 @@ export default function ConsolePage() {
               </header>
               <p className="text-sm text-texte-2">
                 {detail.reason} · créé {formatDate(detail.created_at)}
-                {detail.advisor && ` · pris en charge par ${detail.advisor}`}
+                {(detail.advisor || detail.status === "en_cours") &&
+                  ` · pris en charge par ${detail.advisor ?? "un compte supprimé"}`}
               </p>
 
               <div>
@@ -239,16 +240,18 @@ export default function ConsolePage() {
                 </ol>
               </div>
 
-              {canAct && detail.status === "nouveau" && (
-                <button
-                  type="button"
-                  className="bouton-principal"
-                  disabled={busy}
-                  onClick={() => void act("prendre")}
-                >
-                  Prendre en charge
-                </button>
-              )}
+              {canAct &&
+                (detail.status === "nouveau" ||
+                  (detail.status === "en_cours" && !detail.advisor)) && (
+                  <button
+                    type="button"
+                    className="bouton-principal"
+                    disabled={busy}
+                    onClick={() => void act("prendre")}
+                  >
+                    Prendre en charge
+                  </button>
+                )}
               {canAct && detail.status === "en_cours" && detail.advisor === user?.username && (
                 <form
                   className="space-y-3 rounded-bouton bg-gris p-3"
@@ -269,7 +272,9 @@ export default function ConsolePage() {
                 </form>
               )}
               {detail.status === "en_cours" && detail.advisor !== user?.username && (
-                <p className="text-sm text-texte-2">Dossier pris en charge par {detail.advisor}.</p>
+                <p className="text-sm text-texte-2">
+                  Dossier pris en charge par {detail.advisor ?? "un compte supprimé"}.
+                </p>
               )}
               {detail.corrected_intent && (
                 <p className="text-sm">

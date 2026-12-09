@@ -203,7 +203,9 @@ def update_escalation(
     e = get_escalation(db, escalation_id)
     now = utcnow()
     if body.action == "prendre":
-        if e.status != "nouveau":
+        # An "en_cours" case whose owner account was deleted (advisor_id null) is reclaimable.
+        orphan = e.status == "en_cours" and e.advisor_id is None
+        if e.status != "nouveau" and not orphan:
             raise HTTPException(status.HTTP_409_CONFLICT, "Escalade déjà prise ou clôturée.")
         e.status, e.advisor_id, e.taken_at = "en_cours", user.id, now
     else:

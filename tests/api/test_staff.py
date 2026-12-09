@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
 from typing import Any
 
@@ -12,7 +13,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from darijacare.api.models import Feedback, Utilisateur
+from darijacare.api.models import Escalade, Feedback, Utilisateur
 from darijacare.api.security import STAFF, create_token, decode_token
 from darijacare.pipeline import DarijaCareAssistant
 from tests.api.conftest import PASSWORD, TEST_JWT_KEY, auth, chat, make_settings, start
@@ -98,10 +99,18 @@ def test_escalation_full_cycle(client: TestClient, staff: dict[str, str], engine
         f"/escalades/{esc_id}", json={"action": "cloturer"}, headers=auth(staff["admin2"])
     )
     assert not_mine.status_code == 403
+    # owner account deleted (advisor_id nulled): another admin can reclaim the case
+    with Session(engine) as db:
+        db.get(Escalade, uuid.UUID(esc_id)).advisor_id = None  # type: ignore[union-attr]
+        db.commit()
+    reclaim = client.patch(
+        f"/escalades/{esc_id}", json={"action": "prendre"}, headers=auth(staff["admin2"])
+    )
+    assert reclaim.status_code == 200 and reclaim.json()["advisor"] == "admin2"
     close = client.patch(
         f"/escalades/{esc_id}",
         json={"action": "cloturer", "corrected_intent": "scam_spam_report"},
-        headers=auth(staff["admin1"]),
+        headers=auth(staff["admin2"]),
     )
     assert close.status_code == 200 and close.json()["status"] == "cloture"
     assert close.json()["corrected_intent"] == "scam_spam_report"
