@@ -2,7 +2,7 @@
 // échappe) : une réponse ne peut pas injecter de HTML ni de script dans la page.
 import type { Decision, EscalationRef, NluAnalysis, Script, Source } from "../api/types";
 import { ACTION_LABELS, langOf } from "../lib/labels";
-import { ConfidenceBadge, Pill } from "./Badges";
+import { Pill } from "./Badges";
 import { BrandMark } from "./Icons";
 import FeedbackBar from "./FeedbackBar";
 import SourcesBox from "./SourcesBox";
@@ -71,7 +71,6 @@ export function AssistantBubble({
   turn: AssistantTurn;
   sessionToken: string | null;
 }) {
-  const confidence = turn.nlu?.intent_joint_confidence ?? turn.confidence ?? null;
   const action = turn.decision?.action ?? turn.action;
   return (
     <div className="apparition flex items-start gap-3">
@@ -84,7 +83,6 @@ export function AssistantBubble({
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <Pill className="bg-lavande text-profond">Réponse automatique</Pill>
           <StateBadge turn={turn} />
-          {confidence != null && action !== "refus" && <ConfidenceBadge value={confidence} />}
         </div>
         {turn.status === "error" ? (
           <p className="text-[#9B1C1C]" role="alert">

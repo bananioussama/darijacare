@@ -1,5 +1,4 @@
-// Tableau de bord (F-UI-07, maquette Figure 13). Vue complète pour ML / data et
-// administrateurs ; vue limitée (file d'escalades) pour les conseillers (Tableau 14).
+// Tableau de bord (F-UI-07, maquette Figure 13), réservé aux administrateurs.
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -125,15 +124,15 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<EscalationStats | null>(null);
   const [queue, setQueue] = useState<EscalationOut[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const full = user?.role === "ml" || user?.role === "admin";
+  const full = user?.role === "admin";
 
   useEffect(() => {
     const fail = (e: unknown) => setError(e instanceof ApiError ? e.message : "Erreur inattendue.");
     if (full)
       call<AnalyticsSummary>(`/analytics/summary?days=${days}`).then(setSummary).catch(fail);
     call<EscalationStats>("/analytics/escalades").then(setStats).catch(fail);
-    if (user?.role !== "ml") call<EscalationOut[]>("/escalades?limit=5").then(setQueue).catch(fail);
-  }, [call, days, full, user?.role]);
+    call<EscalationOut[]>("/escalades?limit=5").then(setQueue).catch(fail);
+  }, [call, days, full]);
 
   const evaluation = summary?.modele.evaluation;
   return (

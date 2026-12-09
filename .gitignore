@@ -69,3 +69,4 @@ reports/quality/load/
 
 # Prédictions sur messages perturbés (régénérables : make quality-robustness)
 reports/quality/robustness/
+/backups/

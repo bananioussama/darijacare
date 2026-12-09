@@ -1,12 +1,9 @@
-// Parcours de bout en bout (cahier des charges, Tableau 35 : chat, analyse, console,
-// tableau de bord), avec les vrais modèles, via le frontal HTTPS de la pile Docker.
+// Parcours de bout en bout (cahier des charges, Tableau 35 : chat, escalades, tableau de
+// bord), avec les vrais modèles, via le frontal HTTPS de la pile Docker.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-
-import { ADVISOR } from "./global-setup";
 
 const ADMIN = process.env.DARIJACARE_ADMIN_USERNAME ?? "";
 const ADMIN_PASSWORD = process.env.DARIJACARE_ADMIN_PASSWORD ?? "";
-const ADVISOR_PASSWORD = process.env.DARIJACARE_E2E_PASSWORD ?? "";
 const MODEL_TIMEOUT = 90_000;
 
 test.describe.configure({ mode: "serial" });
@@ -33,17 +30,17 @@ async function send(page: Page, text: string): Promise<Locator> {
   return answer;
 }
 
-async function login(page: Page, username: string, password: string, heading: string) {
-  await page.goto("/connexion");
-  await page.getByLabel("Identifiant").fill(username);
-  await page.getByLabel("Mot de passe").fill(password);
+async function adminLogin(page: Page): Promise<void> {
+  await page.goto("/admin/connexion");
+  await page.getByLabel("Identifiant").fill(ADMIN);
+  await page.getByLabel("Mot de passe").fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tableau de bord" })).toBeVisible();
 }
 
 let caseNumber = "";
 
-test("chat : exemple cliquable, réponse en flux, sources, analyse NLU, retour « Utile »", async ({
+test("chat : exemple cliquable, réponse en flux, sources, sans analyse NLU, retour « Utile »", async ({
   page,
 }) => {
   const problems = watch(page);
@@ -56,14 +53,8 @@ test("chat : exemple cliquable, réponse en flux, sources, analyse NLU, retour �
   const fiche = answer.getByRole("button", { name: /Ouvrir la fiche KB-/ }).first();
   await expect(fiche).toBeVisible();
 
-  const nlu = page.getByLabel("Sorties du modèle NLU").first();
-  await expect(nlu.getByText("Catégorie", { exact: true })).toBeVisible();
-  await expect(nlu.getByText("Deux intentions les plus probables")).toBeVisible();
-  await expect(nlu.getByText("Urgence (0 à 3)")).toBeVisible();
-  await page.getByRole("button", { name: "Masquer l'analyse" }).click();
   await expect(page.getByLabel("Sorties du modèle NLU")).toHaveCount(0);
-  await page.getByRole("button", { name: "Afficher l'analyse" }).click();
-  await expect(page.getByLabel("Sorties du modèle NLU").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /analyse/ })).toHaveCount(0);
 
   await answer.getByRole("button", { name: "Utile" }).click();
   await expect(page.getByText("Merci, réponse notée utile.")).toBeVisible();
@@ -93,10 +84,14 @@ test("chat : trois écritures, script refusé sans exécution, transfert à un c
   expect(problems).toEqual([]);
 });
 
-test("console : le conseiller prend le dossier du client puis le clôture", async ({ page }) => {
+test("escalades : l'administrateur prend le dossier du client puis le clôture", async ({
+  page,
+}) => {
   expect(caseNumber, "le test précédent fournit le numéro de dossier").not.toBe("");
   const problems = watch(page);
-  await login(page, ADVISOR, ADVISOR_PASSWORD, "Console conseiller");
+  await adminLogin(page);
+  await page.getByRole("link", { name: "Escalades" }).click();
+  await expect(page.getByRole("heading", { name: "Escalades", exact: true })).toBeVisible();
   await page.getByRole("button", { name: new RegExp(caseNumber) }).click();
   await expect(page.getByRole("heading", { name: `Dossier ${caseNumber}` })).toBeVisible();
   await page.getByRole("button", { name: "Prendre en charge" }).click();
@@ -108,7 +103,7 @@ test("console : le conseiller prend le dossier du client puis le clôture", asyn
 
 test("tableau de bord : indicateurs, répartition par écriture, graphiques", async ({ page }) => {
   const problems = watch(page);
-  await login(page, ADMIN, ADMIN_PASSWORD, "Tableau de bord");
+  await adminLogin(page);
   for (const label of ["Messages analysés", "F1 macro (test)", "Taux d'escalade", "Latence p95"]) {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }

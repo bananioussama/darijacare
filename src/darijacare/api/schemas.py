@@ -111,7 +111,7 @@ class TokenOut(BaseModel):
 class UserIn(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9._-]+$")
     password: str = Field(min_length=12, max_length=256)
-    role: Literal["conseiller", "ml", "admin"]
+    role: Literal["admin"] = "admin"
 
 
 class UserOut(BaseModel):
@@ -125,24 +125,50 @@ class UserOut(BaseModel):
     created_at: datetime
 
 
-class RegisterIn(BaseModel):
-    """Staff self-registration: the account waits for an administrator."""
+class ClientIn(BaseModel):
+    """Customer account creation or login."""
 
     username: str = Field(min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9._-]+$")
-    password: str = Field(min_length=12, max_length=256)
-    requested_role: Literal["conseiller", "ml"]
-    """The administrator confirms or changes it; nobody can ask to be administrator."""
+    password: str = Field(min_length=8, max_length=256)
 
 
-class RegisterOut(BaseModel):
-    detail: str
+class ClientLoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
 
 
-class UserValidation(BaseModel):
-    """Administrator decision on a pending account (refusal = ``DELETE``)."""
+class ClientTokenOut(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    username: str
 
-    action: Literal["valider"]
-    role: Literal["conseiller", "ml", "admin"]
+
+class ClientOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    username: str
+    created_at: datetime
+
+
+class ClientAdminOut(ClientOut):
+    """Customer account as listed for an administrator (no message content)."""
+
+    active: bool
+    conversations: int
+
+
+class ConversationSummary(BaseModel):
+    """One conversation of the connected customer."""
+
+    session_id: str
+    created_at: datetime
+    status: str
+    messages: int
+    preview: str
+    """Start of the first message (masked)."""
+    last_at: datetime | None
 
 
 class EscalationOut(BaseModel):

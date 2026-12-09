@@ -1,4 +1,4 @@
-// Console conseiller (F-UI-06, séquence d'escalade Figure 3) : file triée par priorité,
+// Console des escalades (F-UI-06, séquence d'escalade Figure 3) : file triée par priorité,
 // dossier complet, prise en charge, clôture avec correction éventuelle de l'intention.
 import { useCallback, useEffect, useState } from "react";
 
@@ -15,7 +15,7 @@ function message(error: unknown): string {
 }
 
 export default function ConsolePage() {
-  useTitle("Console conseiller");
+  useTitle("Escalades");
   const call = useStaffApi();
   const { user } = useAuth();
   const { intents } = useIntents();
@@ -26,7 +26,7 @@ export default function ConsolePage() {
   const [correction, setCorrection] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const canAct = user?.role === "conseiller";
+  const canAct = user?.role === "admin";
   const title = (intent: string | null): string =>
     (intent && intents?.find((i) => i.intent === intent)?.titles.fr) || intent || "—";
 
@@ -74,7 +74,7 @@ export default function ConsolePage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="titre-page">Console conseiller</h1>
+        <h1 className="titre-page">Escalades</h1>
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
@@ -96,7 +96,7 @@ export default function ConsolePage() {
       </div>
       {!canAct && (
         <p className="rounded-bouton bg-[#FFF7D6] p-3 text-sm text-[#7A4B00]">
-          Lecture seule : seuls les conseillers prennent en charge et clôturent les dossiers.
+          Lecture seule : seuls les administrateurs prennent en charge et clôturent les dossiers.
         </p>
       )}
       {error && (

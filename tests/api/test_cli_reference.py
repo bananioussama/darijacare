@@ -27,7 +27,7 @@ def test_cli_migrates_and_creates_accounts(tmp_path: Path, monkeypatch: pytest.M
         cli.main(["create-user", "--username", "admin", "--role", "admin"])
     monkeypatch.setenv("DARIJACARE_NEW_PASSWORD", "court")
     with pytest.raises(SystemExit):  # too short
-        cli.main(["create-user", "--username", "autre", "--role", "ml"])
+        cli.main(["create-user", "--username", "autre", "--role", "admin"])
     engine = create_engine(url)
     try:
         with Session(engine) as db:

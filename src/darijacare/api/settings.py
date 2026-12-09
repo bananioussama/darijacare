@@ -51,8 +51,9 @@ class Settings(BaseSettings):
     rate_limit_chat_per_minute: int = 30
     rate_limit_login_per_minute: int = 5
     rate_limit_register_per_minute: int = 3
-    max_pending_registrations: int = 20
-    """Beyond this many requests awaiting an administrator, new registrations are refused."""
+    """Customer account creations per minute and per address."""
+    client_ttl_hours: int = 24
+    """Customer account tokens (``POST /clients/login``)."""
 
     def sqlalchemy_url(self) -> str:
         """SQLAlchemy URL of the database (``psycopg`` driver for PostgreSQL)."""

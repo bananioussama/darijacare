@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { AuthProvider } from "../lib/auth";
+import { ClientProvider } from "../lib/clientAuth";
+import { writeJson } from "../lib/storage";
 import { listSessions } from "../lib/sessions";
 import { answerEvents, json, mockFetch, sse } from "../test/fetchMock";
 import ChatPage from "./ChatPage";
@@ -12,14 +14,16 @@ function renderChat() {
   return render(
     <MemoryRouter>
       <AuthProvider>
-        <ChatPage />
+        <ClientProvider>
+          <ChatPage />
+        </ClientProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
 }
 
 describe("ChatPage", () => {
-  it("streams the reply with sources, confidence, analysis and saves the session", async () => {
+  it("streams the reply with its sources, without the NLU analysis, and saves the session", async () => {
     const calls = mockFetch({ "POST /chat": () => sse(answerEvents()) });
     const user = userEvent.setup();
     renderChat();
@@ -28,15 +32,13 @@ describe("ChatPage", () => {
     const reply = await screen.findByLabelText("Réponse de l'assistant");
     await within(reply).findByText(/Chouf solde\./);
     expect(within(reply).getByText("Réponse automatique")).toBeInTheDocument();
-    expect(within(reply).getByText("Confiance élevée · 90 %")).toBeInTheDocument();
+    expect(within(reply).queryByText(/Confiance/)).toBeNull();
     expect(within(reply).getByText("KB-balance_check · v1")).toBeInTheDocument();
     expect(within(reply).getByText("Nchouf solde")).toBeInTheDocument();
     expect(within(reply).getByRole("button", { name: "Utile" })).toBeInTheDocument();
 
-    const panel = screen.getByRole("complementary", { name: "Analyse NLU" });
-    expect(within(panel).getAllByText("balance_check").length).toBeGreaterThan(0);
-    expect(within(panel).getByText("Crédit prépayé")).toBeInTheDocument();
-    expect(within(panel).getByText(/Règle 7/)).toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Analyse NLU" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /analyse/ })).toBeNull();
 
     expect(calls[0]).toMatchObject({
       method: "POST",
@@ -70,14 +72,12 @@ describe("ChatPage", () => {
     expect(container.querySelector("img")).toBeNull();
   });
 
-  it("lets the analysis panel be hidden and shows API errors", async () => {
+  it("shows API errors", async () => {
     mockFetch({
       "POST /chat": () => json({ detail: "Trop de requêtes, réessayez dans un instant." }, 429),
     });
     const user = userEvent.setup();
     renderChat();
-    await user.click(screen.getByRole("button", { name: "Masquer l'analyse" }));
-    expect(screen.queryByRole("complementary", { name: "Analyse NLU" })).toBeNull();
     await user.type(screen.getByLabelText("Votre message"), "solde dyali{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("Trop de requêtes");
   });
@@ -99,5 +99,26 @@ describe("ChatPage", () => {
     await user.click(screen.getByRole("button", { name: /الكونيكسيون مقطوعة/ }));
     await screen.findByText("KB-balance_check · v1");
     expect(calls[0]?.body).toMatchObject({ text: "الكونيكسيون مقطوعة من البارح ف الدار" });
+  });
+
+  it("keeps the conversation with the customer account", async () => {
+    writeJson("local", "darijacare.client", {
+      username: "salma",
+      token: "jeton-compte",
+      expiresAt: Date.now() + 3600 * 1000,
+    });
+    const calls = mockFetch({
+      "POST /clients/me/sessions": () =>
+        json({ session_id: "s-compte", session_token: "jeton-s-compte", expires_in: 86400 }),
+      "POST /chat": () => sse(answerEvents()),
+    });
+    const user = userEvent.setup();
+    renderChat();
+    await user.type(screen.getByLabelText("Votre message"), "solde dyali{Enter}");
+    await screen.findByText("KB-balance_check · v1");
+    expect(calls[0]).toMatchObject({ method: "POST", path: "/clients/me/sessions" });
+    expect(calls[0]?.headers.authorization).toBe("Bearer jeton-compte");
+    expect(calls[1]?.headers.authorization).toBe("Bearer jeton-s-compte");
+    expect(listSessions()).toHaveLength(0); // nothing in the anonymous browser history
   });
 });

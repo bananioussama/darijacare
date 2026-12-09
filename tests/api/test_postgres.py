@@ -78,28 +78,26 @@ def test_full_cycle_on_postgres(
     with TestClient(create_app(settings, assistant=assistant)) as client:
         engine = create_engine(pg_url)
         with Session(engine) as db:
-            db.add(
-                Utilisateur(username="conseiller1", password_hash=password_hash, role="conseiller")
-            )
-            db.add(Utilisateur(username="ml1", password_hash=password_hash, role="ml"))
+            db.add(Utilisateur(username="admin1", password_hash=password_hash, role="admin"))
+            db.add(Utilisateur(username="admin2", password_hash=password_hash, role="admin"))
             db.commit()
         engine.dispose()
         token = {
             name: client.post("/auth/login", json={"username": name, "password": PASSWORD}).json()[
                 "access_token"
             ]
-            for name in ("conseiller1", "ml1")
+            for name in ("admin1", "admin2")
         }
         assert client.get("/health").json()["kb_fiches"] == 75 + 27
         a = chat(client, "kifach nchouf solde dyali, nemra 0612345678")
         b = chat(client, "tsre9 lia tilifon")
         assert "<TEL>" in a["analysis"]["masked_text"]
-        queue = client.get("/escalades", headers=auth(token["conseiller1"])).json()
+        queue = client.get("/escalades", headers=auth(token["admin1"])).json()
         assert [e["case_number"] for e in queue] == [b["done"]["escalation"]["case_number"]]
         esc = queue[0]["id"]
         for action in ("prendre", "cloturer"):
             r = client.patch(
-                f"/escalades/{esc}", json={"action": action}, headers=auth(token["conseiller1"])
+                f"/escalades/{esc}", json={"action": action}, headers=auth(token["admin1"])
             )
             assert r.status_code == 200, r.text
         other = client.get(
@@ -107,5 +105,5 @@ def test_full_cycle_on_postgres(
             headers=auth(a["session"]["session_token"]),
         )
         assert other.status_code == 403
-        summary = client.get("/analytics/summary", headers=auth(token["ml1"])).json()
+        summary = client.get("/analytics/summary", headers=auth(token["admin2"])).json()
         assert summary["messages"] == 2 and summary["par_script"] == {"arabizi": 2}

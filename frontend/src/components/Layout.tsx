@@ -1,11 +1,12 @@
 // Coquille de l'application : barre latérale violet nuit fixe (bureau), menu repliable sur
-// mobile, lien d'évitement vers le contenu. Les entrées du personnel n'apparaissent qu'après
-// connexion ; l'API revérifie toujours les droits.
+// mobile, lien d'évitement vers le contenu. Les entrées de l'administrateur n'apparaissent
+// qu'après sa connexion ; l'API revérifie toujours les droits.
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
 import type { Role } from "../api/types";
 import { useAuth } from "../lib/auth";
+import { useClient } from "../lib/clientAuth";
 import { BrandMark, Icon, type IconName } from "./Icons";
 
 interface NavItem {
@@ -13,52 +14,44 @@ interface NavItem {
   label: string;
   icon: IconName;
   roles: Role[] | null;
-  group: "client" | "personnel" | "projet";
+  group: "client" | "personnel";
 }
 
 const NAV: NavItem[] = [
   { to: "/", label: "Assistant", icon: "chat", roles: null, group: "client" },
   {
     to: "/historique",
-    label: "Historique de session",
+    label: "Mes conversations",
     icon: "history",
     roles: null,
     group: "client",
   },
   {
     to: "/console",
-    label: "Console conseiller",
+    label: "Escalades",
     icon: "headset",
-    roles: ["conseiller", "admin"],
+    roles: ["admin"],
     group: "personnel",
   },
   {
     to: "/tableau-de-bord",
     label: "Tableau de bord",
     icon: "chart",
-    roles: ["conseiller", "ml", "admin"],
+    roles: ["admin"],
     group: "personnel",
   },
   {
     to: "/administration",
     label: "Base et modèles",
     icon: "database",
-    roles: ["ml", "admin"],
+    roles: ["admin"],
     group: "personnel",
   },
-  { to: "/credits", label: "Crédits", icon: "book", roles: null, group: "projet" },
 ];
 
 const GROUP_LABELS: Record<NavItem["group"], string> = {
   client: "Client",
-  personnel: "Personnel",
-  projet: "À propos",
-};
-
-const ROLE_LABELS: Record<Role, string> = {
-  conseiller: "Conseiller",
-  ml: "ML / data",
-  admin: "Administrateur",
+  personnel: "Administration",
 };
 
 const LINK =
@@ -77,14 +70,50 @@ function initials(name: string): string {
   return (second ? first.charAt(0) + second.charAt(0) : name.slice(0, 2)).toUpperCase();
 }
 
+function AccountCard({
+  name,
+  subtitle,
+  onLogout,
+}: {
+  name: string;
+  subtitle: string;
+  onLogout: () => void;
+}) {
+  return (
+    <>
+      <div className="flex items-center gap-3 rounded-bouton bg-white/5 p-3">
+        <span
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-lumineux to-vif text-sm font-bold text-white"
+          aria-hidden="true"
+        >
+          {initials(name)}
+        </span>
+        <p className="min-w-0 leading-tight text-lavande/85">
+          <span className="block truncate font-semibold text-white">{name}</span>
+          {subtitle}
+        </p>
+      </div>
+      <button
+        type="button"
+        className="bouton w-full bg-white/10 text-white hover:bg-white/15 focus-visible:outline-lumineux"
+        onClick={onLogout}
+      >
+        <Icon name="logout" className="size-4" />
+        Se déconnecter
+      </button>
+    </>
+  );
+}
+
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { client, logout: clientLogout } = useClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const items = NAV.filter(
     (item) => item.roles === null || (user && item.roles.includes(user.role)),
   );
-  const groups = (["client", "personnel", "projet"] as const)
+  const groups = (["client", "personnel"] as const)
     .map((group) => ({ group, entries: items.filter((item) => item.group === group) }))
     .filter(({ entries }) => entries.length > 0);
 
@@ -119,28 +148,13 @@ export default function Layout() {
 
       <div className="mt-auto space-y-3 border-t border-white/10 pt-5 text-sm">
         {user ? (
-          <>
-            <div className="flex items-center gap-3 rounded-bouton bg-white/5 p-3">
-              <span
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-linear-to-br from-lumineux to-vif text-sm font-bold text-white"
-                aria-hidden="true"
-              >
-                {initials(user.username)}
-              </span>
-              <p className="min-w-0 leading-tight text-lavande/85">
-                <span className="block truncate font-semibold text-white">{user.username}</span>
-                {ROLE_LABELS[user.role]}
-              </p>
-            </div>
-            <button
-              type="button"
-              className="bouton w-full bg-white/10 text-white hover:bg-white/15 focus-visible:outline-lumineux"
-              onClick={() => logout()}
-            >
-              <Icon name="logout" className="size-4" />
-              Se déconnecter
-            </button>
-          </>
+          <AccountCard name={user.username} subtitle="Administrateur" onLogout={() => logout()} />
+        ) : client ? (
+          <AccountCard
+            name={client.username}
+            subtitle="Compte client"
+            onLogout={() => clientLogout()}
+          />
         ) : (
           <>
             <NavLink
@@ -150,7 +164,7 @@ export default function Layout() {
               className={({ isActive }) => linkClass(isActive)}
             >
               <Icon name="login" className="size-5 text-lavande/70 group-hover:text-white" />
-              Connexion du personnel
+              Se connecter
             </NavLink>
             <NavLink
               to="/inscription"
@@ -162,10 +176,6 @@ export default function Layout() {
             </NavLink>
           </>
         )}
-        <p className="flex gap-2 text-xs leading-relaxed text-lavande/70">
-          <Icon name="shield" className="mt-0.5 size-4 text-lumineux" />
-          Projet académique : données synthétiques, fiches fictives, aucun système réel.
-        </p>
       </div>
     </nav>
   );

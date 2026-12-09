@@ -28,14 +28,14 @@ origine. En production (Phase 6), nginx servira `frontend/dist` et relaiera `/ap
 
 | Page | Adresse | Accès | Contenu |
 |---|---|---|---|
-| Assistant | `/` | tous | chat, panneau d'analyse NLU, sources, retours, conseiller (§3) |
-| Historique de session | `/historique` | tous | sessions de ce navigateur, fil de chacune, reprise, réinitialisation (F-UI-05) |
-| Console conseiller | `/console` | conseiller, admin (lecture seule) | file triée par priorité, dossier complet, prise en charge, clôture avec correction (F-UI-06) |
-| Tableau de bord | `/tableau-de-bord` | ml, admin ; conseiller : file seulement | 4 indicateurs (messages, F1 macro du test, taux d'escalade, latence p95), répartitions, décisions, retours, file (F-UI-07) |
-| Base et modèles | `/administration` | ml, admin | 75 fiches (recherche, consultation), modèles et évaluations, configuration de décision (lecture), comptes (admin) : demandes d'inscription en attente (valider avec un rôle, ou refuser), liste et création des comptes |
-| Connexion | `/connexion` | personnel | jeton de 15 minutes, déconnexion automatique à l'expiration ; bouton « S'inscrire » (F-UI-08) |
-| Inscription | `/inscription` | visiteurs | demande de compte du personnel (identifiant, mot de passe de 12 caractères au moins, confirmation, rôle demandé) ; le compte attend la validation d'un administrateur |
-| Crédits | `/credits` | tous | attribution CC BY 4.0 du jeu de données et licences des modèles |
+| Assistant | `/` | tous | chat centré, sources, retours, conseiller (§3) ; aucune analyse NLU affichée au client |
+| Mes conversations | `/historique` | tous | client connecté : les conversations de son compte, lues sur le serveur, et leur reprise ; sans compte : les sessions de ce navigateur (24 h) (F-UI-05) |
+| Connexion | `/connexion` | clients | jeton de compte de 24 h ; lien « Créer un compte » et petit lien « Accès administrateur » |
+| Inscription | `/inscription` | visiteurs | création du compte client (identifiant, mot de passe de 8 caractères au moins, confirmation), connexion immédiate |
+| Connexion administrateur | `/admin/connexion` | administrateur | jeton de 15 minutes, déconnexion automatique à l'expiration |
+| Escalades | `/console` | admin | file triée par priorité, dossier complet, prise en charge, clôture avec correction (F-UI-06) |
+| Tableau de bord | `/tableau-de-bord` | admin | 4 indicateurs (messages, F1 macro du test, taux d'escalade, latence p95), répartitions, décisions, retours, file (F-UI-07) |
+| Base et modèles | `/administration` | admin | fiches (recherche, consultation), modèles et évaluations, configuration de décision (lecture), comptes administrateurs (liste, création) et comptes clients (liste, nombre de conversations) |
 
 Les droits réels sont vérifiés par l'API à chaque requête (Tableau 14). Côté interface, les pages
 non autorisées sont simplement masquées ou redirigées vers la connexion.
@@ -60,11 +60,10 @@ non autorisées sont simplement masquées ou redirigées vers la connexion.
     fenêtre ;
   - les boutons **Utile** / **Corriger**. La correction ouvre la liste des 75 intentions, groupées
     par catégorie, avec un commentaire facultatif masqué par l'API.
-- **Panneau d'analyse NLU** :
-  - il montre l'écriture, la catégorie, l'intention, les deux intentions les plus probables, le
-    produit, l'urgence, le besoin d'un conseiller, la confiance de chaque tâche, la règle de
-    décision et la priorité ;
-  - il se masque, et il l'est par défaut sur mobile.
+- **Analyse NLU** : elle n'est plus montrée au client (ni panneau, ni badge de confiance) ;
+  l'administrateur la retrouve dans le dossier d'escalade.
+- **Compte client** : connecté, chaque conversation est ouverte dans le compte
+  (`POST /clients/me/sessions`) et reprise après un rechargement ou une reconnexion.
 - **Parler à un conseiller** : le bouton envoie la demande dans l'écriture du client, avec
   `request_human` ; la règle 2 l'escalade toujours (voir [decision.md](decision.md)).
 - **Sessions** :
@@ -116,17 +115,20 @@ non autorisées sont simplement masquées ou redirigées vers la connexion.
 - **Vitest et Testing Library** (`npm test`), avec un faux `fetch` dont le flux SSE est découpé en
   morceaux de 7 octets (qui coupent aussi les caractères arabes). Les tests couvrent :
   - l'analyseur SSE (découpages arbitraires, CRLF, données sur plusieurs lignes) ;
-  - le chat : flux, sources, badges, panneau, jeton de session, bouton conseiller, réponse hostile
-    affichée comme du texte, panneau masquable, erreurs, longueur minimale, exemples ;
+  - le chat : flux, sources, aucune analyse NLU affichée, jeton de session, bouton conseiller,
+    réponse hostile affichée comme du texte, erreurs, longueur minimale, exemples, conversation
+    gardée dans le compte client ;
   - les retours « Utile » et « Corriger » ;
-  - la console (prise en charge, lecture seule de l'admin) ;
-  - les gardes de rôles, la connexion et la déconnexion sur 401 ;
-  - les crédits et le stockage des sessions.
+  - la console des escalades (prise en charge par l'administrateur) ;
+  - la garde des pages administrateur, la connexion et la déconnexion sur 401 ;
+  - l'inscription et la connexion du client, « Mes conversations » d'un compte, et l'absence
+    des entrées « À propos » et « Crédits ».
 - **Vérification visuelle** avec les vrais modèles : `npm run captures` (`scripts/captures.mjs`,
   Playwright avec Chromium sans interface), qui produit les captures de
   [reports/demo/phase5/](../reports/demo/phase5/).
-  - Il demande l'API et l'interface lancées, et les comptes `conseiller1` et `admin1` ; le mot de
-    passe se passe par la variable `DARIJACARE_CAPTURE_PASSWORD`.
+  - Il demande l'API et l'interface lancées, et un compte administrateur ; le mot de passe se
+    passe par la variable `DARIJACARE_CAPTURE_PASSWORD`. Les captures datent d'avant la refonte
+    de l'espace client (2026-12-09) et restent à refaire.
   - Cette vérification a corrigé un défaut : la zone de saisie, collée en bas de l'écran, masquait
     la fin du dernier message après le défilement automatique.
 - **Audit d'accessibilité automatique** : `npm run audit:a11y` (`scripts/audit-a11y.mjs`) exécute
@@ -142,11 +144,12 @@ non autorisées sont simplement masquées ou redirigées vers la connexion.
       d'assistance, dont le tableau « Voir les données » est l'équivalent.
   - Un audit automatique ne remplace pas les vérifications manuelles (lecteur d'écran, ordre de
     tabulation) : elles restent à faire par l'équipe, avec les tests utilisateurs (SUS).
-- **Tests de bout en bout** (Phase 6) : `make e2e` (`e2e/parcours.spec.ts`, Playwright) sur la
-  pile Docker lancée, via `https://127.0.0.1:8443`, avec les vrais modèles. Quatre parcours :
-  chat (exemple cliquable, réponse en flux, sources, panneau d'analyse masquable, « Utile »,
-  fiche), trois écritures avec un message `<img onerror>` refusé et affiché comme du texte
-  (aucune boîte de dialogue ne s'ouvre), transfert à un conseiller ; console (le conseiller
-  prend puis clôture ce dossier) ; tableau de bord (indicateurs et graphiques). Le compte
-  conseiller `e2e.conseiller` est créé au premier lancement par le compte administrateur
-  (`e2e/global-setup.ts`, mots de passe lus dans `.env`). Résultat : 4/4.
+- **Tests de bout en bout** (Phase 6) : `make e2e` (`e2e/parcours.spec.ts` et
+  `e2e/inscription.spec.ts`, Playwright) sur la pile Docker lancée, via
+  `https://127.0.0.1:8443`, avec les vrais modèles. Cinq parcours : chat (exemple cliquable,
+  réponse en flux, sources, aucune analyse NLU affichée, « Utile », fiche), trois écritures avec
+  un message `<img onerror>` refusé et affiché comme du texte (aucune boîte de dialogue ne
+  s'ouvre), transfert à un conseiller ; escalades (l'administrateur prend puis clôture ce
+  dossier) ; tableau de bord (indicateurs et graphiques) ; compte client (inscription,
+  conversation retrouvée après reconnexion, invisible pour un autre compte). Le compte
+  administrateur est lu dans `.env`. Résultat : 5/5 (2026-12-09).

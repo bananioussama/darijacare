@@ -30,8 +30,8 @@ def test_passwords_are_argon2id_and_login_errors_are_uniform(
     assert wrong.json() == unknown.json() == {"detail": "Identifiants invalides."}
     principal = decode_token(TEST_JWT_KEY, staff["admin1"])
     assert principal.kind == STAFF and principal.role == "admin"
-    me = client.get("/auth/me", headers=auth(staff["ml1"])).json()
-    assert me["username"] == "ml1" and me["role"] == "ml"
+    me = client.get("/auth/me", headers=auth(staff["admin2"])).json()
+    assert me["username"] == "admin2" and me["role"] == "admin"
 
 
 def test_expired_tampered_and_deactivated_tokens_are_refused(
@@ -77,38 +77,38 @@ def test_escalation_full_cycle(client: TestClient, staff: dict[str, str], engine
     assert f"Numero dyal dossier dyalek : {case['case_number']}" in out["reply"]
     assert out["sources"][0]["id"] == "KB-lost_stolen"
 
-    queue = client.get("/escalades", headers=auth(staff["conseiller1"])).json()
+    queue = client.get("/escalades", headers=auth(staff["admin1"])).json()
     assert queue[0]["case_number"] == case["case_number"]
     esc_id = queue[0]["id"]
-    detail = client.get(f"/escalades/{esc_id}", headers=auth(staff["conseiller1"])).json()
+    detail = client.get(f"/escalades/{esc_id}", headers=auth(staff["admin1"])).json()
     assert detail["message"]["intent"] == "lost_stolen" and detail["analysis"]["urgency"] == 3
     assert detail["proposed_fiche"]["id"] == "KB-lost_stolen" and detail["history"]
     assert set(detail["priority_contributions"]) >= {"urgence", "bonus"}
 
     take = client.patch(
-        f"/escalades/{esc_id}", json={"action": "prendre"}, headers=auth(staff["conseiller1"])
+        f"/escalades/{esc_id}", json={"action": "prendre"}, headers=auth(staff["admin1"])
     )
     assert take.status_code == 200 and take.json()["status"] == "en_cours"
-    assert take.json()["advisor"] == "conseiller1"
+    assert take.json()["advisor"] == "admin1"
     again = client.patch(
-        f"/escalades/{esc_id}", json={"action": "prendre"}, headers=auth(staff["conseiller2"])
+        f"/escalades/{esc_id}", json={"action": "prendre"}, headers=auth(staff["admin2"])
     )
     assert again.status_code == 409
     not_mine = client.patch(
-        f"/escalades/{esc_id}", json={"action": "cloturer"}, headers=auth(staff["conseiller2"])
+        f"/escalades/{esc_id}", json={"action": "cloturer"}, headers=auth(staff["admin2"])
     )
     assert not_mine.status_code == 403
     close = client.patch(
         f"/escalades/{esc_id}",
         json={"action": "cloturer", "corrected_intent": "scam_spam_report"},
-        headers=auth(staff["conseiller1"]),
+        headers=auth(staff["admin1"]),
     )
     assert close.status_code == 200 and close.json()["status"] == "cloture"
     assert close.json()["corrected_intent"] == "scam_spam_report"
     with Session(engine) as db:
         fb = db.scalar(select(Feedback))
         assert fb is not None and fb.author == "conseiller" and fb.rating == "a_corriger"
-    export = client.get("/feedback/export", headers=auth(staff["ml1"])).json()
+    export = client.get("/feedback/export", headers=auth(staff["admin1"])).json()
     assert export[0]["corrected_intent"] == "scam_spam_report"
     assert export[0]["predicted_intent"] == "lost_stolen"
     # the customer can no longer overwrite the advisor's correction
@@ -128,7 +128,7 @@ def test_queue_is_sorted_by_priority_then_arrival(
     escalate(client, "sifet lflous l nmra ghalta")  # mm_transaction_issue: haute
     escalate(client, "tsre9 lia tilifon")  # lost_stolen: critique
     second_agent = escalate(client, "3afak bghit conseiller daba")  # same priority as the first
-    queue = client.get("/escalades", headers=auth(staff["conseiller1"])).json()
+    queue = client.get("/escalades", headers=auth(staff["admin1"])).json()
     levels = [e["priority_level"] for e in queue]
     assert levels == ["critique", "haute", "normale", "normale"]
     priorities = [e["priority"] for e in queue]
@@ -137,44 +137,43 @@ def test_queue_is_sorted_by_priority_then_arrival(
         first_agent["done"]["escalation"]["case_number"],
         second_agent["done"]["escalation"]["case_number"],
     ]
-    stats = client.get("/analytics/escalades", headers=auth(staff["conseiller1"])).json()
+    stats = client.get("/analytics/escalades", headers=auth(staff["admin1"])).json()
     assert stats["par_statut"] == {"nouveau": 4}
     assert client.get("/escalades?status=inconnu", headers=auth(staff["admin1"])).status_code == 422
 
 
-# (method, path, expected status for: none, session, conseiller, ml, admin)
-MATRIX: list[tuple[str, str, tuple[int, int, int, int, int]]] = [
-    ("GET", "/escalades", (401, 403, 200, 403, 200)),
-    ("GET", "/escalades/{esc}", (401, 403, 200, 403, 200)),
-    ("PATCH", "/escalades/{esc}", (401, 403, 200, 403, 403)),
-    ("GET", "/analytics/summary", (401, 403, 403, 200, 200)),
-    ("GET", "/analytics/escalades", (401, 403, 200, 200, 200)),
-    ("GET", "/feedback/export", (401, 403, 403, 200, 200)),
-    ("GET", "/kb/fiches", (401, 403, 403, 200, 200)),
-    ("GET", "/models", (401, 403, 403, 200, 200)),
-    ("GET", "/config/decision", (401, 403, 403, 200, 200)),
-    ("GET", "/admin/users", (401, 403, 403, 403, 200)),
-    ("POST", "/admin/users", (401, 403, 403, 403, 201)),
-    ("GET", "/sessions/{sid}/messages", (401, 200, 403, 403, 403)),
-    ("POST", "/feedback", (401, 201, 403, 403, 403)),
+# (method, path, expected status for: none, session, customer account, admin)
+MATRIX: list[tuple[str, str, tuple[int, int, int, int]]] = [
+    ("GET", "/escalades", (401, 403, 403, 200)),
+    ("GET", "/escalades/{esc}", (401, 403, 403, 200)),
+    ("PATCH", "/escalades/{esc}", (401, 403, 403, 200)),
+    ("GET", "/analytics/summary", (401, 403, 403, 200)),
+    ("GET", "/analytics/escalades", (401, 403, 403, 200)),
+    ("GET", "/feedback/export", (401, 403, 403, 200)),
+    ("GET", "/kb/fiches", (401, 403, 403, 200)),
+    ("GET", "/models", (401, 403, 403, 200)),
+    ("GET", "/config/decision", (401, 403, 403, 200)),
+    ("GET", "/admin/users", (401, 403, 403, 200)),
+    ("POST", "/admin/users", (401, 403, 403, 201)),
+    ("GET", "/admin/clients", (401, 403, 403, 200)),
+    ("GET", "/clients/me/conversations", (401, 403, 200, 403)),
+    ("GET", "/sessions/{sid}/messages", (401, 200, 403, 403)),
+    ("POST", "/feedback", (401, 201, 403, 403)),
 ]
 
 
 def test_permission_matrix(client: TestClient, staff: dict[str, str]) -> None:
-    """Server-side checks of the cahier des charges' permission matrix (Table 14)."""
+    """Server-side checks of the permission matrix: only administrators are staff."""
     out = escalate(client, "tsre9 lia tilifon")
     session = out["session"]
-    esc = client.get("/escalades", headers=auth(staff["conseiller1"])).json()[0]["id"]
-    callers = [
-        None,
-        session["session_token"],
-        staff["conseiller1"],
-        staff["ml1"],
-        staff["admin1"],
-    ]
+    esc = client.get("/escalades", headers=auth(staff["admin1"])).json()[0]["id"]
+    account = client.post(
+        "/clients/register", json={"username": "client.matrice", "password": "motdepasse1"}
+    ).json()["access_token"]
+    callers = [None, session["session_token"], account, staff["admin1"]]
     bodies: dict[str, Any] = {
         "PATCH": {"action": "prendre"},
-        "POST /admin/users": {"username": "", "password": "x" * 12, "role": "ml"},
+        "POST /admin/users": {"username": "", "password": "x" * 12, "role": "admin"},
         "POST /feedback": {"message_id": out["done"]["message_id"], "rating": "utile"},
     }
     n_users = 0
@@ -193,7 +192,7 @@ def test_analytics_summary(client: TestClient, staff: dict[str, str]) -> None:
     chat(client, "kifach nchouf solde dyali")
     chat(client, "كيفاش نشوف الصولد ديالي")
     escalate(client, "tsre9 lia tilifon")
-    s = client.get("/analytics/summary", headers=auth(staff["ml1"])).json()
+    s = client.get("/analytics/summary", headers=auth(staff["admin1"])).json()
     assert s["messages"] == 3 and s["escalades"] == 1
     assert s["taux_escalade"] == pytest.approx(1 / 3, abs=1e-4)  # rounded to 4 decimals
     assert s["par_script"] == {"arabizi": 2, "arabic": 1}
@@ -202,27 +201,29 @@ def test_analytics_summary(client: TestClient, staff: dict[str, str]) -> None:
 
 
 def test_admin_manages_accounts(client: TestClient, staff: dict[str, str]) -> None:
-    body = {"username": "conseiller3", "password": "un-long-mot-de-passe", "role": "conseiller"}
+    body = {"username": "admin3", "password": "un-long-mot-de-passe", "role": "admin"}
     created = client.post("/admin/users", json=body, headers=auth(staff["admin1"]))
-    assert created.status_code == 201 and created.json()["role"] == "conseiller"
+    assert created.status_code == 201 and created.json()["role"] == "admin"
+    old_role = {**body, "username": "conseiller3", "role": "conseiller"}
+    assert (
+        client.post("/admin/users", json=old_role, headers=auth(staff["admin1"])).status_code == 422
+    )
     duplicate = client.post("/admin/users", json=body, headers=auth(staff["admin1"]))
     assert duplicate.status_code == 409
     short = {**body, "username": "court", "password": "court"}
     assert client.post("/admin/users", json=short, headers=auth(staff["admin1"])).status_code == 422
-    login = client.post(
-        "/auth/login", json={"username": "conseiller3", "password": body["password"]}
-    )
+    login = client.post("/auth/login", json={"username": "admin3", "password": body["password"]})
     assert login.status_code == 200 and login.json()["expires_in"] == 15 * 60
 
 
 def test_models_kb_and_config_are_listed(client: TestClient, staff: dict[str, str]) -> None:
-    fiches = client.get("/kb/fiches", headers=auth(staff["ml1"])).json()
+    fiches = client.get("/kb/fiches", headers=auth(staff["admin1"])).json()
     assert len(fiches) == 75 + 27 and set(fiches[0]["titles"]) == {"fr", "ar", "arabizi"}
-    config = client.get("/config/decision", headers=auth(staff["ml1"])).json()
+    config = client.get("/config/decision", headers=auth(staff["admin1"])).json()
     assert config["content"]["thresholds"]["needs_human"] == 0.30
 
 
 def test_database_constraints(engine: Engine, password_hash: str) -> None:
     with Session(engine) as db, pytest.raises(IntegrityError):
-        db.add(Utilisateur(username="x", password_hash=password_hash, role="pirate"))
+        db.add(Utilisateur(username="x", password_hash=password_hash, role="conseiller"))
         db.commit()

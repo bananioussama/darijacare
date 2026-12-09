@@ -1,4 +1,4 @@
-// Connexion du personnel (conseiller, ml, admin) : jeton de 15 minutes, gardé dans
+// Connexion de l'administrateur : jeton de 15 minutes, gardé dans
 // sessionStorage (fermé avec l'onglet), déconnexion automatique à l'expiration.
 import {
   createContext,
@@ -100,7 +100,7 @@ export function useStaffApi(): <T>(path: string, options?: RequestOptions) => Pr
   );
 }
 
-/** Page d'accueil de chaque rôle après connexion. */
-export function homeOf(role: Role): string {
-  return role === "conseiller" ? "/console" : "/tableau-de-bord";
+/** Page d'accueil de l'administrateur après connexion. */
+export function homeOf(_role: Role): string {
+  return "/tableau-de-bord";
 }

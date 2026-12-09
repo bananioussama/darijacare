@@ -141,9 +141,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m darijacare.api.cli")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("db-upgrade", help="appliquer les migrations Alembic")
-    cu = sub.add_parser("create-user", help="créer un compte conseiller, ml ou admin")
+    cu = sub.add_parser("create-user", help="créer un compte administrateur")
     cu.add_argument("--username", required=True)
-    cu.add_argument("--role", required=True, choices=["conseiller", "ml", "admin"])
+    cu.add_argument("--role", default="admin", choices=["admin"])
     sub.add_parser("ensure-index", help="indexer la base dans Qdrant si besoin")
     # serve : poste local (127.0.0.1) ; start : conteneur, joignable par le frontal seulement.
     for name, default_host in (("serve", "127.0.0.1"), ("start", "0.0.0.0")):

@@ -10,6 +10,7 @@ import { BrowserRouter } from "react-router";
 
 import App from "./App";
 import { AuthProvider } from "./lib/auth";
+import { ClientProvider } from "./lib/clientAuth";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Élément #root introuvable");
@@ -18,7 +19,9 @@ createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <ClientProvider>
+          <App />
+        </ClientProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

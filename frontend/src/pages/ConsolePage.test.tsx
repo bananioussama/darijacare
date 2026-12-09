@@ -63,7 +63,7 @@ function detail(status: EscalationOut["status"], advisor: string | null): Escala
   };
 }
 
-function renderAs(role: "conseiller" | "admin") {
+function renderAs(role: "admin") {
   writeJson("session", "darijacare.staff", {
     username: `${role}1`,
     role,
@@ -82,19 +82,19 @@ function renderAs(role: "conseiller" | "admin") {
 describe("ConsolePage", () => {
   beforeEach(() => resetIntentsCache());
 
-  it("lists the queue, opens a case and takes it", async () => {
+  it("lets the administrator open a case and take it", async () => {
     let current = detail("nouveau", null);
     const calls = mockFetch({
       "GET /intents": () => json([]),
       "GET /escalades": () => json([{ ...ITEM, status: current.status, advisor: current.advisor }]),
       "GET /escalades/e-1": () => json(current),
       "PATCH /escalades/e-1": () => {
-        current = detail("en_cours", "conseiller1");
-        return json({ ...ITEM, status: "en_cours", advisor: "conseiller1" });
+        current = detail("en_cours", "admin1");
+        return json({ ...ITEM, status: "en_cours", advisor: "admin1" });
       },
     });
     const user = userEvent.setup();
-    renderAs("conseiller");
+    renderAs("admin");
     await user.click(await screen.findByRole("button", { name: /DC-7F19B411/ }));
     expect(
       await screen.findByText("Téléphone ou carte SIM perdu ou volé", { exact: false }),
@@ -105,23 +105,9 @@ describe("ConsolePage", () => {
     expect(await screen.findByRole("button", { name: "Clôturer le dossier" })).toBeInTheDocument();
     const patch = calls.find((c) => c.method === "PATCH");
     expect(patch?.body).toEqual({ action: "prendre", corrected_intent: null });
-    expect(patch?.headers.authorization).toBe("Bearer jeton-conseiller");
+    expect(patch?.headers.authorization).toBe("Bearer jeton-admin");
     expect(calls.find((c) => c.path.startsWith("/escalades?"))?.path).toContain(
       "status=nouveau&status=en_cours",
     );
-  });
-
-  it("is read-only for an administrator", async () => {
-    mockFetch({
-      "GET /intents": () => json([]),
-      "GET /escalades": () => json([ITEM]),
-      "GET /escalades/e-1": () => json(detail("nouveau", null)),
-    });
-    const user = userEvent.setup();
-    renderAs("admin");
-    expect(await screen.findByText(/Lecture seule/)).toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: /DC-7F19B411/ }));
-    await screen.findByText(/Téléphone ou carte SIM perdu ou volé/);
-    expect(screen.queryByRole("button", { name: "Prendre en charge" })).toBeNull();
   });
 });

@@ -155,15 +155,15 @@ def test_full_journey(migrated: str, qdrant_url: str) -> None:
             with Session(engine) as db:
                 db.add(
                     Utilisateur(
-                        username="conseiller1",
+                        username="admin1",
                         password_hash=hash_password("mot-de-passe-de-test-123"),
-                        role="conseiller",
+                        role="admin",
                     )
                 )
                 db.commit()
             login = c.post(
                 "/auth/login",
-                json={"username": "conseiller1", "password": "mot-de-passe-de-test-123"},
+                json={"username": "admin1", "password": "mot-de-passe-de-test-123"},
             )
             token = login.json()["access_token"]
             queue = c.get("/escalades", headers=auth(token)).json()

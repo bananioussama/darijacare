@@ -1,24 +1,20 @@
-// Inscription du personnel (F-UI-08) : la demande reste en attente jusqu'à ce qu'un
-// administrateur la valide et choisisse le rôle. Les clients n'ont pas de compte.
+// Inscription du client : il crée lui-même son compte, qui garde ses conversations.
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 
-import { api, ApiError } from "../api/client";
-import type { RegisterOut } from "../api/types";
-import { homeOf, useAuth } from "../lib/auth";
+import { ApiError } from "../api/client";
 import AuthShell from "../components/AuthShell";
+import { useClient } from "../lib/clientAuth";
 import { useTitle } from "../lib/useTitle";
 
-type RequestedRole = "conseiller" | "ml";
-
-const EMPTY = { username: "", password: "", confirm: "", role: "conseiller" as RequestedRole };
+const EMPTY = { username: "", password: "", confirm: "" };
 
 function explain(error: unknown): string {
   if (!(error instanceof ApiError)) return "Inscription impossible.";
   if (error.status === 422) {
     return (
       "Vérifiez l'identifiant (3 à 64 caractères : lettres, chiffres, point, tiret, tiret bas) " +
-      "et le mot de passe (12 caractères minimum)."
+      "et le mot de passe (8 caractères minimum)."
     );
   }
   return error.message;
@@ -26,35 +22,21 @@ function explain(error: unknown): string {
 
 export default function RegisterPage() {
   useTitle("Inscription");
-  const { user } = useAuth();
+  const { client, register } = useClient();
+  const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (user) {
+  if (client) {
     return (
       <div className="carte mx-auto max-w-md p-6">
         <h1 className="titre-page">Déjà connecté</h1>
         <p className="mt-2">
-          Vous êtes connecté en tant que <strong>{user.username}</strong>.
+          Vous êtes connecté en tant que <strong>{client.username}</strong>.
         </p>
-        <Link to={homeOf(user.role)} className="bouton-principal mt-4">
-          Continuer
-        </Link>
-      </div>
-    );
-  }
-
-  if (done) {
-    return (
-      <div className="carte mx-auto max-w-md p-6">
-        <h1 className="titre-page">Demande envoyée</h1>
-        <p className="mt-2" role="status">
-          {done}
-        </p>
-        <Link to="/connexion" className="bouton-principal mt-4 w-full">
-          Aller à la connexion
+        <Link to="/" className="bouton-principal mt-4">
+          Aller à l'assistant
         </Link>
       </div>
     );
@@ -69,16 +51,8 @@ export default function RegisterPage() {
     }
     setBusy(true);
     try {
-      const out = await api<RegisterOut>("/auth/register", {
-        method: "POST",
-        body: {
-          username: form.username.trim(),
-          password: form.password,
-          requested_role: form.role,
-        },
-      });
-      setForm(EMPTY);
-      setDone(out.detail);
+      await register(form.username.trim(), form.password);
+      navigate("/", { replace: true });
     } catch (e) {
       setError(explain(e));
     } finally {
@@ -88,11 +62,10 @@ export default function RegisterPage() {
 
   return (
     <AuthShell>
-      <h1 className="titre-page">Inscription du personnel</h1>
+      <h1 className="titre-page">Créer un compte</h1>
       <p className="mt-1 text-sm text-texte-2">
-        Pour les conseillers et l'équipe ML / data. Un administrateur examine la demande, active le
-        compte et confirme le rôle ; vous pourrez ensuite vous connecter. Les clients n'ont pas
-        besoin de compte pour utiliser l'assistant.
+        Votre compte garde vos conversations : vous les retrouvez à chaque connexion, et personne
+        d'autre ne peut les lire.
       </p>
       <form className="mt-4 space-y-4" onSubmit={(event) => void submit(event)}>
         <div>
@@ -118,7 +91,7 @@ export default function RegisterPage() {
         </div>
         <div>
           <label htmlFor="inscription-mot-de-passe" className="block text-sm font-semibold">
-            Mot de passe (12 caractères min.)
+            Mot de passe (8 caractères min.)
           </label>
           <input
             id="inscription-mot-de-passe"
@@ -127,7 +100,7 @@ export default function RegisterPage() {
             dir="ltr"
             autoComplete="new-password"
             required
-            minLength={12}
+            minLength={8}
             maxLength={256}
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
@@ -144,25 +117,11 @@ export default function RegisterPage() {
             dir="ltr"
             autoComplete="new-password"
             required
-            minLength={12}
+            minLength={8}
             maxLength={256}
             value={form.confirm}
             onChange={(e) => setForm({ ...form, confirm: e.target.value })}
           />
-        </div>
-        <div>
-          <label htmlFor="inscription-role" className="block text-sm font-semibold">
-            Rôle demandé
-          </label>
-          <select
-            id="inscription-role"
-            className="champ mt-1"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value as RequestedRole })}
-          >
-            <option value="conseiller">Conseiller</option>
-            <option value="ml">ML / data</option>
-          </select>
         </div>
         {error && (
           <p className="text-sm text-[#9B1C1C]" role="alert">
@@ -170,7 +129,7 @@ export default function RegisterPage() {
           </p>
         )}
         <button type="submit" className="bouton-principal w-full" disabled={busy}>
-          {busy ? "Envoi…" : "Envoyer la demande"}
+          {busy ? "Création…" : "Créer mon compte"}
         </button>
       </form>
       <p className="mt-4 text-center text-sm text-texte-2">

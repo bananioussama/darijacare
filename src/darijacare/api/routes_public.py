@@ -1,8 +1,10 @@
 """Customer-facing routes: health, NLU analysis, sessions, chat (SSE) and feedback.
 
-Customers are anonymous: ``POST /sessions`` (or a first ``POST /chat`` without token)
-opens a conversation and returns a session token. That token only gives access to its
-own conversation (history, feedback): a session never sees another session's messages.
+``POST /sessions`` (or a first ``POST /chat`` without token) opens a conversation and
+returns a session token. That token only gives access to its own conversation (history,
+feedback): a session never sees another session's messages. A customer with an account
+opens its sessions through ``/clients/me/...`` (``routes_clients``): the conversations are
+then kept with the account.
 """
 
 from __future__ import annotations
@@ -10,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 import secrets
+import uuid
 from datetime import timedelta
 from typing import Any, Literal
 
@@ -116,17 +119,24 @@ def fiche(
     }
 
 
-def open_session(db: Session, state: AppState) -> tuple[Conversation, SessionOut]:
-    """Create a conversation and its session token (not committed)."""
-    session_id = secrets.token_urlsafe(24)
-    conversation = Conversation(session_id=session_id)
-    db.add(conversation)
-    db.flush()
+def session_token(state: AppState, session_id: str) -> SessionOut:
+    """A session token for the conversation ``session_id``."""
     ttl = timedelta(hours=state.settings.session_ttl_hours)
     token = create_token(state.jwt_key, subject=session_id, role=CLIENT_ROLE, kind=SESSION, ttl=ttl)
-    return conversation, SessionOut(
+    return SessionOut(
         session_id=session_id, session_token=token, expires_in=int(ttl.total_seconds())
     )
+
+
+def open_session(
+    db: Session, state: AppState, client_id: uuid.UUID | None = None
+) -> tuple[Conversation, SessionOut]:
+    """Create a conversation (owned by ``client_id`` if given) and its token (not committed)."""
+    session_id = secrets.token_urlsafe(24)
+    conversation = Conversation(session_id=session_id, client_id=client_id)
+    db.add(conversation)
+    db.flush()
+    return conversation, session_token(state, session_id)
 
 
 @router.post(
@@ -188,8 +198,9 @@ def reset_session(
     state: AppState = Depends(get_state),
 ) -> SessionOut:
     """Close the conversation and open a new one (history stays readable with the old token)."""
-    own_conversation(db, principal, session_id).status = "close"
-    _, out = open_session(db, state)
+    conversation = own_conversation(db, principal, session_id)
+    conversation.status = "close"
+    _, out = open_session(db, state, conversation.client_id)
     db.commit()
     return out
 

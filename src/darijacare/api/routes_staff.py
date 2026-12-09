@@ -1,23 +1,13 @@
-"""Staff routes: login, advisor console (escalations), analytics, administration.
+"""Staff routes: login, escalation console, analytics, administration.
 
-Permissions follow the matrix of the cahier des charges (Table 14):
-
-==============================  ==========  ===========  =======  ======
-Function                        Customer    Advisor      ML       Admin
-==============================  ==========  ===========  =======  ======
-Handle an escalation            --          yes          --       read
-Dashboard                       --          queue only   yes      yes
-Export corrections, KB, models  --          --           yes      yes
-Users, validate registrations   --          --           --       yes
-==============================  ==========  ===========  =======  ======
+The only staff role is **administrator**: it handles escalations, reads the dashboard,
+exports corrections and manages the knowledge base, the models and the accounts.
+Administrators are created by another administrator (``POST /admin/users``) or with
+``python -m darijacare.api.cli create-user``; there is no staff self-registration.
+Customers create their own accounts (``routes_clients``).
 
 Thresholds and the decision policy are changed in ``configs/decision.yaml`` (versioned,
 identified by its hash on every message), not through the API.
-
-Staff members may register themselves (``POST /auth/register``): the account stays
-``pending`` and cannot log in until an administrator validates it and sets its role
-(``PATCH /admin/users/{id}``) or refuses it (``DELETE /admin/users/{id}``, the request is
-deleted). Customers stay anonymous.
 """
 
 from __future__ import annotations
@@ -28,15 +18,16 @@ from datetime import timedelta
 from typing import Any
 
 import numpy as np
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from darijacare.api.deps import AppState, get_db, get_state, rate_limit, require_staff
 from darijacare.api.models import (
     ESCALATION_STATUSES,
+    Client,
     ConfigDecision,
+    Conversation,
     Escalade,
     ExecutionEvaluation,
     Feedback,
@@ -47,17 +38,15 @@ from darijacare.api.models import (
     utcnow,
 )
 from darijacare.api.schemas import (
+    ClientAdminOut,
     EscalationDetail,
     EscalationOut,
     EscalationUpdate,
     LoginIn,
     MessageOut,
-    RegisterIn,
-    RegisterOut,
     TokenOut,
     UserIn,
     UserOut,
-    UserValidation,
 )
 from darijacare.api.security import (
     DUMMY_HASH,
@@ -70,18 +59,8 @@ from darijacare.api.security import (
 log = logging.getLogger("darijacare.api.staff")
 router = APIRouter()
 
-ADVISOR = require_staff("conseiller")
-QUEUE_READERS = require_staff("conseiller", "admin")
-DASHBOARD = require_staff("ml", "admin")
-QUEUE_STATS = require_staff("conseiller", "ml", "admin")
-ML_ADMIN = require_staff("ml", "admin")
 ADMIN = require_staff("admin")
-ANY_STAFF = require_staff("conseiller", "ml", "admin")
 login_limit = Depends(rate_limit("login", "rate_limit_login_per_minute"))
-register_limit = Depends(rate_limit("register", "rate_limit_register_per_minute"))
-REGISTERED = (
-    "Demande enregistrée : un administrateur doit valider le compte avant la première connexion."
-)
 
 
 # --- authentication ------------------------------------------------------------------
@@ -91,7 +70,7 @@ REGISTERED = (
 def login(
     body: LoginIn, db: Session = Depends(get_db), state: AppState = Depends(get_state)
 ) -> TokenOut:
-    """Staff login: Argon2id check, then a 15-minute access token."""
+    """Administrator login: Argon2id check, then a 15-minute access token."""
     user = db.scalar(select(Utilisateur).where(Utilisateur.username == body.username))
     # Same work whether the account exists or not (no username enumeration by timing).
     valid = verify_password(user.password_hash if user else DUMMY_HASH, body.password)
@@ -102,13 +81,11 @@ def login(
             "Identifiants invalides.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    if user.pending:
-        # Told only to someone who knows the password: no enumeration of pending accounts.
-        log.warning(
-            "connexion refusée : compte en attente", extra={"action": "connexion_en_attente"}
-        )
+    if user.pending or user.role != "admin":
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "Compte en attente de validation par un administrateur."
+            status.HTTP_401_UNAUTHORIZED,
+            "Identifiants invalides.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     ttl = timedelta(minutes=state.settings.jwt_ttl_minutes)
     token = create_token(state.jwt_key, subject=str(user.id), role=user.role, kind=STAFF, ttl=ttl)
@@ -116,46 +93,8 @@ def login(
     return TokenOut(access_token=token, expires_in=int(ttl.total_seconds()), role=user.role)
 
 
-@router.post(
-    "/auth/register",
-    response_model=RegisterOut,
-    status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[register_limit],
-    tags=["auth"],
-)
-def register(
-    body: RegisterIn, db: Session = Depends(get_db), state: AppState = Depends(get_state)
-) -> RegisterOut:
-    """Staff self-registration: a pending account that an administrator must validate."""
-    waiting = db.scalar(
-        select(func.count()).select_from(Utilisateur).where(Utilisateur.pending.is_(True))
-    )
-    if (waiting or 0) >= state.settings.max_pending_registrations:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "Trop de demandes d'inscription en attente : réessayez plus tard.",
-        )
-    if db.scalar(select(Utilisateur).where(Utilisateur.username == body.username)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Identifiant déjà utilisé.")
-    db.add(
-        Utilisateur(
-            username=body.username,
-            password_hash=hash_password(body.password),
-            role=body.requested_role,
-            pending=True,
-        )
-    )
-    try:
-        db.commit()
-    except IntegrityError:  # same username registered at the same moment
-        db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Identifiant déjà utilisé.") from None
-    log.info("inscription demandée", extra={"action": "inscription_demandee"})
-    return RegisterOut(detail=REGISTERED)
-
-
 @router.get("/auth/me", response_model=UserOut, tags=["auth"])
-def me(user: Utilisateur = Depends(ANY_STAFF)) -> UserOut:
+def me(user: Utilisateur = Depends(ADMIN)) -> UserOut:
     """The connected staff account."""
     return UserOut.model_validate(user)
 
@@ -187,7 +126,7 @@ def escalation_queue(
     statuses: list[str] = Query(["nouveau", "en_cours"], alias="status"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    _user: Utilisateur = Depends(QUEUE_READERS),
+    _user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
 ) -> list[EscalationOut]:
     """Queue sorted by priority (highest first), then by arrival time."""
@@ -216,7 +155,7 @@ def get_escalation(db: Session, escalation_id: uuid.UUID) -> Escalade:
 @router.get("/escalades/{escalation_id}", response_model=EscalationDetail, tags=["escalades"])
 def escalation_detail(
     escalation_id: uuid.UUID,
-    _user: Utilisateur = Depends(QUEUE_READERS),
+    _user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> EscalationDetail:
@@ -252,7 +191,7 @@ def escalation_detail(
 def update_escalation(
     escalation_id: uuid.UUID,
     body: EscalationUpdate,
-    user: Utilisateur = Depends(ADVISOR),
+    user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> EscalationOut:
@@ -274,7 +213,7 @@ def update_escalation(
             )
         if e.advisor_id != user.id:
             raise HTTPException(
-                status.HTTP_403_FORBIDDEN, "Escalade prise par un autre conseiller."
+                status.HTTP_403_FORBIDDEN, "Escalade prise par un autre administrateur."
             )
         if body.corrected_intent is not None:
             if body.corrected_intent not in state.intents:
@@ -301,7 +240,7 @@ def update_escalation(
 @router.get("/analytics/summary", tags=["analytique"])
 def analytics_summary(
     days: int = Query(30, ge=1, le=365),
-    _user: Utilisateur = Depends(DASHBOARD),
+    _user: Utilisateur = Depends(ADMIN),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> dict[str, Any]:
@@ -365,7 +304,7 @@ def analytics_summary(
 
 @router.get("/analytics/escalades", tags=["analytique"])
 def analytics_escalations(
-    _user: Utilisateur = Depends(QUEUE_STATS), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
     """Queue counts by status and priority level (advisors' limited view of the dashboard)."""
     by_status = db.execute(select(Escalade.status, func.count()).group_by(Escalade.status)).all()
@@ -385,7 +324,7 @@ def analytics_escalations(
 
 @router.get("/feedback/export", tags=["feedback"])
 def export_corrections(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[dict[str, Any]]:
     """Intent corrections (customers and advisors), to enrich the gold set."""
     rows = db.execute(
@@ -411,7 +350,7 @@ def export_corrections(
 
 @router.get("/kb/fiches", tags=["base de connaissances"])
 def kb_fiches(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[dict[str, Any]]:
     """Fiches of the knowledge base (edited in ``kb/``, mirrored at start-up)."""
     rows = db.scalars(select(FicheKB).order_by(FicheKB.fiche_id, FicheKB.lang))
@@ -427,7 +366,7 @@ def kb_fiches(
 
 @router.get("/models", tags=["modèles"])
 def models(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[dict[str, Any]]:
     """NLU model versions and their evaluations."""
     return [
@@ -448,7 +387,7 @@ def models(
 
 @router.get("/config/decision", tags=["configuration"])
 def decision_config(
-    _user: Utilisateur = Depends(ML_ADMIN), db: Session = Depends(get_db)
+    _user: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
     """Active decision configuration (read only: it lives in ``configs/decision.yaml``)."""
     row = db.scalar(select(ConfigDecision).where(ConfigDecision.active.is_(True)))
@@ -469,7 +408,7 @@ def decision_config(
 def create_user(
     body: UserIn, _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> UserOut:
-    """Create a staff account (password stored as an Argon2id hash)."""
+    """Create an administrator account (password stored as an Argon2id hash)."""
     if db.scalar(select(Utilisateur).where(Utilisateur.username == body.username)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Identifiant déjà utilisé.")
     user = Utilisateur(
@@ -485,51 +424,34 @@ def create_user(
 def list_users(
     _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[UserOut]:
-    """Staff accounts, pending registrations first."""
+    """Administrator accounts."""
     return [
         UserOut.model_validate(u)
-        for u in db.scalars(
-            select(Utilisateur).order_by(Utilisateur.pending.desc(), Utilisateur.username)
-        )
+        for u in db.scalars(select(Utilisateur).order_by(Utilisateur.username))
     ]
 
 
-def pending_account(db: Session, user_id: uuid.UUID) -> Utilisateur:
-    """The pending account ``user_id`` (404 if unknown, 409 if already validated)."""
-    user = db.get(Utilisateur, user_id)
-    if user is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Compte introuvable.")
-    if not user.pending:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Ce compte n'est pas en attente de validation."
+@router.get("/admin/clients", response_model=list[ClientAdminOut], tags=["administration"])
+def list_clients(
+    _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
+) -> list[ClientAdminOut]:
+    """Customer accounts with their number of conversations (never their messages)."""
+    counts: dict[uuid.UUID, int] = {
+        client_id: int(n)
+        for client_id, n in db.execute(
+            select(Conversation.client_id, func.count())
+            .where(Conversation.client_id.is_not(None))
+            .group_by(Conversation.client_id)
+        ).tuples()
+        if client_id is not None
+    }
+    return [
+        ClientAdminOut(
+            id=c.id,
+            username=c.username,
+            active=c.active,
+            created_at=c.created_at,
+            conversations=counts.get(c.id, 0),
         )
-    return user
-
-
-@router.patch("/admin/users/{user_id}", response_model=UserOut, tags=["administration"])
-def validate_user(
-    user_id: uuid.UUID,
-    body: UserValidation,
-    _admin: Utilisateur = Depends(ADMIN),
-    db: Session = Depends(get_db),
-) -> UserOut:
-    """Validate a self-registration and set its role: the account can then log in."""
-    user = pending_account(db, user_id)
-    user.pending = False
-    user.role = body.role
-    db.commit()
-    log.info("inscription validée", extra={"action": "inscription_validee"})
-    return UserOut.model_validate(user)
-
-
-@router.delete(
-    "/admin/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["administration"]
-)
-def refuse_user(
-    user_id: uuid.UUID, _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
-) -> Response:
-    """Refuse a self-registration: the request is deleted, nothing about it is kept."""
-    db.delete(pending_account(db, user_id))
-    db.commit()
-    log.info("inscription refusée", extra={"action": "inscription_refusee"})
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+        for c in db.scalars(select(Client).order_by(Client.created_at.desc()))
+    ]

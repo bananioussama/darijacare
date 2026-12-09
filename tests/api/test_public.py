@@ -84,9 +84,7 @@ def test_session_history_is_private(client: TestClient, staff: dict[str, str]) -
     other = client.get(f"/sessions/{b['session_id']}/messages", headers=auth(a["session_token"]))
     assert other.status_code == 403
     assert client.get(f"/sessions/{a['session_id']}/messages").status_code == 401
-    as_staff = client.get(
-        f"/sessions/{a['session_id']}/messages", headers=auth(staff["conseiller1"])
-    )
+    as_staff = client.get(f"/sessions/{a['session_id']}/messages", headers=auth(staff["admin1"]))
     assert as_staff.status_code == 403
     page = client.get(
         f"/sessions/{a['session_id']}/messages?limit=1&offset=1",

@@ -138,12 +138,12 @@ au client dans son écriture.
 FastAPI, PostgreSQL (SQLAlchemy et migrations Alembic) et le serveur Qdrant :
 
 - le chat est servi en flux SSE ;
-- les clients sont anonymes, et chaque session ne voit que sa propre conversation ;
-- les conseillers disposent d'une console d'escalades, triée par priorité ;
-- les comptes du personnel (conseiller, ml, admin) se connectent avec un mot de passe haché en
-  Argon2id et un jeton de 15 minutes ;
-- un membre du personnel peut s'inscrire (bouton « S'inscrire ») : le compte reste en attente
-  jusqu'à ce qu'un administrateur le valide et choisisse son rôle ;
+- un client peut créer son propre compte (bouton « S'inscrire ») : ses conversations restent
+  dans son compte, et chaque compte ne voit que les siennes ; sans compte, chaque session ne voit
+  que sa propre conversation ;
+- seul rôle du personnel : **administrateur** (console d'escalades triée par priorité, tableau de
+  bord, base et modèles), connecté avec un mot de passe haché en Argon2id et un jeton de
+  15 minutes ;
 - les textes sont masqués avant tout stockage.
 
 ```bash
@@ -160,14 +160,11 @@ Avec les vrais modèles sur CPU, une réponse prend 1,81 s en médiane (p95 1,90
 ## Interface (Phase 5)
 
 Interface en React, TypeScript, Vite et Tailwind CSS. Elle comprend :
-- le chat multi-écriture, avec la réponse affichée au fil de l'eau, les sources, la confiance,
+- le chat multi-écriture, centré, avec la réponse affichée au fil de l'eau, les sources,
   « Utile » / « Corriger » et « Parler à un conseiller » ;
-- le panneau d'analyse NLU ;
-- l'historique de session ;
-- la console conseiller ;
-- le tableau de bord ;
-- la gestion de la base et des modèles ;
-- la page Crédits.
+- la création de compte et la connexion du client, et « Mes conversations » ;
+- pour l'administrateur : la console des escalades, le tableau de bord, la gestion de la base et
+  des modèles, et la liste des comptes clients.
 
 ```bash
 make front-install        # npm ci (versions figées)

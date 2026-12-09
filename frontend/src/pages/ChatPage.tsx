@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api, ApiError, streamChat } from "../api/client";
 import type { MessagePage, Script, SessionOut } from "../api/types";
-import AnalysisPanel, { type Analysis } from "../components/AnalysisPanel";
 import Composer from "../components/Composer";
 import { Icon } from "../components/Icons";
 import {
@@ -13,7 +12,14 @@ import {
   type Turn,
 } from "../components/MessageView";
 import { ADVISOR_REQUEST, EXAMPLES, SCRIPT_LABELS } from "../lib/labels";
-import { currentSession, saveSession, updateSession, type StoredSession } from "../lib/sessions";
+import {
+  currentClientConversation,
+  openClientSession,
+  setCurrentClientConversation,
+  useClient,
+  useClientApi,
+} from "../lib/clientAuth";
+import { currentSession, saveSession, updateSession } from "../lib/sessions";
 import { useTitle } from "../lib/useTitle";
 
 let sequence = 0;
@@ -36,49 +42,66 @@ export function historyTurns(page: MessagePage): Turn[] {
   ]);
 }
 
-function wideScreen(): boolean {
-  return typeof window.matchMedia === "function"
-    ? window.matchMedia("(min-width: 1024px)").matches
-    : true;
-}
-
 const SESSION_LOST =
   "Votre session a expiré ou a été fermée. Renvoyez votre message : une nouvelle session sera ouverte.";
 
+/** Conversation en cours : jeton de session et identifiant. */
+interface Active {
+  session_id: string;
+  token: string;
+}
+
 export default function ChatPage() {
   useTitle("Assistant");
-  const [session, setSession] = useState<StoredSession | null>(() => currentSession());
+  const { client } = useClient();
+  const callClient = useClientApi();
+  const [session, setSession] = useState<Active | null>(() => (client ? null : currentSession()));
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [busy, setBusy] = useState(false);
   const [lastScript, setLastScript] = useState<Script>("mixed");
-  const [showPanel, setShowPanel] = useState(wideScreen);
   const [notice, setNotice] = useState<string | null>(null);
   const initialSession = useRef(session);
   const abortRef = useRef<AbortController | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  // Reprendre la conversation en cours après un rechargement (F-UI-05).
+  // Reprendre la conversation en cours après un rechargement (F-UI-05) : celle du compte
+  // client s'il est connecté, sinon la session anonyme de ce navigateur.
   useEffect(() => {
-    const resumed = initialSession.current;
-    if (!resumed) return undefined;
     const controller = new AbortController();
-    api<MessagePage>(`/sessions/${encodeURIComponent(resumed.session_id)}/messages?limit=100`, {
-      token: resumed.token,
-      signal: controller.signal,
-    })
-      .then((page) => {
+    async function resume(): Promise<void> {
+      let active = initialSession.current;
+      if (client) {
+        const sessionId = currentClientConversation(client.username);
+        if (!sessionId) return;
+        try {
+          const out = await openClientSession(callClient, sessionId);
+          active = { session_id: out.session_id, token: out.session_token };
+          setSession(active);
+        } catch {
+          setCurrentClientConversation(client.username, null);
+          return;
+        }
+      }
+      if (!active) return;
+      try {
+        const page = await api<MessagePage>(
+          `/sessions/${encodeURIComponent(active.session_id)}/messages?limit=100`,
+          { token: active.token, signal: controller.signal },
+        );
         setTurns(historyTurns(page));
         const last = page.items.at(-1);
         if (last) setLastScript(last.script);
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
-          updateSession(resumed.session_id, { closed: true });
+          if (client) setCurrentClientConversation(client.username, null);
+          else updateSession(active.session_id, { closed: true });
           setSession(null);
         }
-      });
+      }
+    }
+    void resume();
     return () => controller.abort();
+    // Une seule reprise au montage (la page est remontée quand le compte change).
   }, []);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -104,6 +127,12 @@ export default function ChatPage() {
     [],
   );
 
+  function forget(active: Active): void {
+    if (client) setCurrentClientConversation(client.username, null);
+    else updateSession(active.session_id, { closed: true });
+    setSession(null);
+  }
+
   async function send(text: string, requestHuman = false): Promise<void> {
     if (busy) return;
     setBusy(true);
@@ -118,6 +147,13 @@ export default function ChatPage() {
     abortRef.current = controller;
     let active = session;
     try {
+      if (client && !active) {
+        // Conversation gardée avec le compte : ouverte avant le premier message.
+        const out = await openClientSession(callClient, null);
+        active = { session_id: out.session_id, token: out.session_token };
+        setCurrentClientConversation(client.username, active.session_id);
+        setSession(active);
+      }
       await streamChat({
         text,
         requestHuman,
@@ -126,7 +162,7 @@ export default function ChatPage() {
         onEvent: (event) => {
           switch (event.type) {
             case "session":
-              if (event.data.session_token) {
+              if (event.data.session_token && !client) {
                 active = saveSession(
                   event.data.session_id,
                   event.data.session_token,
@@ -138,12 +174,6 @@ export default function ChatPage() {
               break;
             case "analysis":
               setLastScript(event.data.script);
-              setAnalysis({
-                script: event.data.script,
-                maskedText: event.data.masked_text,
-                nlu: event.data.nlu,
-                decision: event.data.decision,
-              });
               patch(key, {
                 messageId: event.data.message_id,
                 script: event.data.script,
@@ -170,8 +200,7 @@ export default function ChatPage() {
       if (error instanceof DOMException && error.name === "AbortError") return;
       let message = error instanceof ApiError ? error.message : "Erreur inattendue.";
       if (error instanceof ApiError && [401, 404, 409].includes(error.status) && active) {
-        updateSession(active.session_id, { closed: true });
-        setSession(null);
+        forget(active);
         message = SESSION_LOST;
       }
       patch(key, { status: "error", error: message });
@@ -188,21 +217,24 @@ export default function ChatPage() {
           `/sessions/${encodeURIComponent(session.session_id)}/reset`,
           { method: "POST", token: session.token },
         );
-        updateSession(session.session_id, { closed: true });
-        setSession(saveSession(out.session_id, out.session_token, out.expires_in));
+        if (client) {
+          setCurrentClientConversation(client.username, out.session_id);
+          setSession({ session_id: out.session_id, token: out.session_token });
+        } else {
+          updateSession(session.session_id, { closed: true });
+          setSession(saveSession(out.session_id, out.session_token, out.expires_in));
+        }
       } catch {
-        updateSession(session.session_id, { closed: true });
-        setSession(null);
+        forget(session);
       }
     }
     setTurns([]);
-    setAnalysis(null);
     setBusy(false);
     setNotice("Nouvelle session ouverte.");
   }
 
   return (
-    <div className="flex flex-col gap-6 xl:flex-row">
+    <div className="mx-auto flex w-full max-w-3xl flex-col">
       <section className="flex min-w-0 flex-1 flex-col" aria-labelledby="titre-chat">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -210,22 +242,8 @@ export default function ChatPage() {
             <h1 id="titre-chat" className="titre-page mt-1">
               Assistant clientèle
             </h1>
-            <p className="sous-titre">
-              Réponses automatiques appuyées sur des fiches fictives. Écrivez en arabe, en arabizi
-              ou en darija mêlée de français.
-            </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="bouton-secondaire"
-              aria-expanded={showPanel}
-              aria-controls="analyse-nlu"
-              onClick={() => setShowPanel((shown) => !shown)}
-            >
-              <Icon name="panel" className="size-4" />
-              {showPanel ? "Masquer l'analyse" : "Afficher l'analyse"}
-            </button>
             <button type="button" className="bouton-secondaire" onClick={() => void newSession()}>
               <Icon name="refresh" className="size-4" />
               Nouvelle session
@@ -260,7 +278,7 @@ export default function ChatPage() {
                 <h3 className="text-xs font-semibold tracking-[0.14em] text-texte-2 uppercase">
                   Essayez un exemple
                 </h3>
-                <ul className="mt-3 grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                <ul className="mt-3 grid gap-3 sm:grid-cols-2">
                   {EXAMPLES.map((example) => (
                     <li key={example.text}>
                       <button
@@ -313,24 +331,6 @@ export default function ChatPage() {
           </div>
         </div>
       </section>
-
-      {showPanel && (
-        <aside
-          id="analyse-nlu"
-          className="carte h-fit w-full shrink-0 p-5 xl:sticky xl:top-9 xl:w-80"
-          aria-labelledby="titre-analyse"
-        >
-          <div className="mb-4 flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center rounded-lg bg-lavande text-vif">
-              <Icon name="sparkle" className="size-4" />
-            </span>
-            <h2 id="titre-analyse" className="text-base font-semibold text-texte">
-              Analyse NLU
-            </h2>
-          </div>
-          <AnalysisPanel analysis={analysis} />
-        </aside>
-      )}
     </div>
   );
 }
