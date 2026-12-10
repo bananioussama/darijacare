@@ -12,7 +12,7 @@ import {
 } from "react";
 
 import { api, ApiError, type RequestOptions } from "../api/client";
-import type { ClientTokenOut, SessionOut } from "../api/types";
+import type { ClientTokenOut } from "../api/types";
 import { readJson, removeKey, writeJson } from "./storage";
 
 export interface ClientUser {
@@ -30,7 +30,7 @@ interface ClientAuthState {
 }
 
 const KEY = "darijacare.client";
-const CURRENT_KEY = "darijacare.client.conversation";
+export const CURRENT_KEY = "darijacare.client.conversation";
 export const CLIENT_EXPIRED = "Votre connexion a expiré : reconnectez-vous.";
 
 const ClientContext = createContext<ClientAuthState | null>(null);
@@ -117,31 +117,4 @@ export function useClientApi(): <T>(path: string, options?: RequestOptions) => P
     },
     [client, logout],
   );
-}
-
-/** Conversation du compte à poursuivre dans l'assistant (identifiant seulement). */
-export function currentClientConversation(username: string): string | null {
-  const stored = readJson<{ username: string; session_id: string } | null>(
-    "local",
-    CURRENT_KEY,
-    null,
-  );
-  return stored && stored.username === username ? stored.session_id : null;
-}
-
-export function setCurrentClientConversation(username: string, sessionId: string | null): void {
-  if (sessionId) writeJson("local", CURRENT_KEY, { username, session_id: sessionId });
-  else removeKey("local", CURRENT_KEY);
-}
-
-/** Jeton de session pour une conversation du compte (nouvelle si ``sessionId`` est nul). */
-export function openClientSession(
-  call: <T>(path: string, options?: RequestOptions) => Promise<T>,
-  sessionId: string | null,
-): Promise<SessionOut> {
-  return sessionId
-    ? call<SessionOut>(`/clients/me/conversations/${encodeURIComponent(sessionId)}/session`, {
-        method: "POST",
-      })
-    : call<SessionOut>("/clients/me/sessions", { method: "POST" });
 }

@@ -31,6 +31,8 @@ PASSWORD = "mot-de-passe-de-test-123"
 STAFF_USERS = {
     "admin1": "admin",
     "admin2": "admin",
+    "conseiller1": "conseiller",
+    "conseiller2": "conseiller",
 }
 
 # keyword in the message -> fake NLU prediction (first match wins)

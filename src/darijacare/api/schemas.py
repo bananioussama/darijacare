@@ -111,7 +111,7 @@ class TokenOut(BaseModel):
 class UserIn(BaseModel):
     username: str = Field(min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9._-]+$")
     password: str = Field(min_length=12, max_length=256)
-    role: Literal["admin"] = "admin"
+    role: Literal["admin", "conseiller"] = "admin"
 
 
 class UserOut(BaseModel):
@@ -160,7 +160,7 @@ class ClientAdminOut(ClientOut):
 
 
 class ConversationSummary(BaseModel):
-    """One conversation of the connected customer."""
+    """One conversation (of the connected account, or listed for an administrator)."""
 
     session_id: str
     created_at: datetime
@@ -169,6 +169,43 @@ class ConversationSummary(BaseModel):
     preview: str
     """Start of the first message (masked)."""
     last_at: datetime | None
+    owner: str | None = None
+    """Username of the owner account; ``None`` for a conversation without an account."""
+    owner_kind: Literal["client", "personnel", "anonyme"] = "anonyme"
+    case_number: str | None = None
+    escalation_status: str | None = None
+
+
+class ExchangeIn(BaseModel):
+    """A message between the customer and the advisor of a case."""
+
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class ExchangeOut(BaseModel):
+    id: uuid.UUID
+    author: Literal["client", "conseiller"]
+    text: str
+    created_at: datetime
+    advisor: str | None = None
+
+
+class AdvisorCase(BaseModel):
+    """The case of a conversation, as the customer sees it."""
+
+    case_number: str
+    status: str
+    advisor: str | None
+    created_at: datetime
+    taken_at: datetime | None
+    closed_at: datetime | None
+
+
+class AdvisorThread(BaseModel):
+    """Case of the conversation (if any) and the messages exchanged with the advisor."""
+
+    case: AdvisorCase | None
+    messages: list[ExchangeOut]
 
 
 class EscalationOut(BaseModel):
@@ -190,6 +227,11 @@ class EscalationOut(BaseModel):
     intent: str | None = None
     script: str | None = None
     corrected_intent: str | None = None
+    client: str | None = None
+    """Customer account of the conversation; ``None`` when the customer has no account."""
+    exchanges: int = 0
+    last_exchange_at: datetime | None = None
+    last_exchange_author: str | None = None
 
 
 class EscalationDetail(EscalationOut):
@@ -200,6 +242,15 @@ class EscalationDetail(EscalationOut):
     analysis: dict[str, Any] | None
     proposed_fiche: dict[str, Any] | None
     history: list[MessageOut]
+    thread: list[ExchangeOut]
+
+
+class ConversationDetail(BaseModel):
+    """A conversation read by an administrator: assistant turns and advisor exchange."""
+
+    summary: ConversationSummary
+    messages: list[MessageOut]
+    thread: AdvisorThread
 
 
 class EscalationUpdate(BaseModel):

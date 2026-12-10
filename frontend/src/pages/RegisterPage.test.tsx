@@ -65,14 +65,13 @@ describe("Compte client", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Identifiant déjà utilisé.");
   });
 
-  it("logs a customer in, with a link to the administrator space", async () => {
+  it("logs a customer in, with a link to the staff space", async () => {
     mockFetch({ "POST /clients/login": () => json({ ...TOKEN, username: "salma" }) });
     const user = userEvent.setup();
     renderAt("/connexion");
-    expect(screen.getByRole("link", { name: "Accès administrateur" })).toHaveAttribute(
-      "href",
-      "/admin/connexion",
-    );
+    expect(
+      screen.getByRole("link", { name: "Accès personnel (administrateur, conseiller)" }),
+    ).toHaveAttribute("href", "/admin/connexion");
     await user.type(screen.getByLabelText("Identifiant"), "salma");
     await user.type(screen.getByLabelText("Mot de passe"), "motdepasse1");
     await user.click(screen.getByRole("button", { name: "Se connecter" }));

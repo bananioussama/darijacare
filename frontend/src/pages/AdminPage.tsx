@@ -1,12 +1,19 @@
 // Gestion de la base de connaissances et des modèles (Tableau 29) : fiches, modèles et
-// évaluations, configuration de décision (lecture), comptes administrateurs et liste des
-// comptes clients.
+// évaluations, configuration de décision (lecture), comptes du personnel (administrateurs
+// et conseillers, créés ici par un administrateur) et liste des comptes clients.
 import { useEffect, useState } from "react";
 
 import { ApiError } from "../api/client";
-import type { ClientAdminOut, DecisionConfigOut, KbFiche, ModelInfo, UserOut } from "../api/types";
+import type {
+  ClientAdminOut,
+  DecisionConfigOut,
+  KbFiche,
+  ModelInfo,
+  Role,
+  UserOut,
+} from "../api/types";
 import FicheDialog from "../components/FicheDialog";
-import { useAuth, useStaffApi } from "../lib/auth";
+import { ROLE_LABELS, useAuth, useStaffApi } from "../lib/auth";
 import { formatDate } from "../lib/labels";
 import { useTitle } from "../lib/useTitle";
 
@@ -16,7 +23,11 @@ function UsersSection() {
   const call = useStaffApi();
   const [users, setUsers] = useState<UserOut[] | null>(null);
   const [clients, setClients] = useState<ClientAdminOut[] | null>(null);
-  const [form, setForm] = useState({ username: "", password: "" });
+  const [form, setForm] = useState<{ username: string; password: string; role: Role }>({
+    username: "",
+    password: "",
+    role: "conseiller",
+  });
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -32,13 +43,13 @@ function UsersSection() {
     event.preventDefault();
     setMessage(null);
     try {
-      const user = await call<UserOut>("/admin/users", {
-        method: "POST",
-        body: { ...form, role: "admin" },
-      });
+      const user = await call<UserOut>("/admin/users", { method: "POST", body: form });
       setUsers((list) => [...(list ?? []), user]);
-      setForm({ username: "", password: "" });
-      setMessage({ ok: true, text: `Compte administrateur ${user.username} créé.` });
+      setForm({ username: "", password: "", role: form.role });
+      setMessage({
+        ok: true,
+        text: `Compte ${ROLE_LABELS[user.role].toLowerCase()} ${user.username} créé.`,
+      });
     } catch (e) {
       setMessage({ ok: false, text: e instanceof ApiError ? e.message : "Création impossible." });
     }
@@ -47,12 +58,17 @@ function UsersSection() {
   return (
     <section className="carte p-4" aria-labelledby="titre-comptes">
       <h2 id="titre-comptes" className="text-lg font-bold text-profond">
-        Comptes administrateurs
+        Comptes du personnel
       </h2>
+      <p className="mt-1 text-sm text-texte-2">
+        Les conseillers répondent aux demandes « Parler à un conseiller » ; les administrateurs
+        suivent le service. Seul un administrateur crée ces comptes.
+      </p>
       <table className="mt-2 w-full text-sm">
         <thead>
           <tr className="text-texte-2">
             <th className="py-1 text-start font-normal">Identifiant</th>
+            <th className="py-1 text-start font-normal">Rôle</th>
             <th className="py-1 text-start font-normal">Actif</th>
             <th className="py-1 text-start font-normal">Créé le</th>
           </tr>
@@ -61,13 +77,39 @@ function UsersSection() {
           {(users ?? []).map((u) => (
             <tr key={u.id} className="border-t border-lavande">
               <td className="py-1">{u.username}</td>
+              <td className="py-1">
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    u.role === "admin" ? "bg-lavande text-profond" : "bg-[#E3F4EF] text-[#0f5e4f]"
+                  }`}
+                >
+                  {ROLE_LABELS[u.role]}
+                </span>
+              </td>
               <td className="py-1">{u.active ? "oui" : "non"}</td>
               <td className="py-1">{formatDate(u.created_at)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <form className="mt-4 grid gap-3 sm:grid-cols-3" onSubmit={(event) => void create(event)}>
+      <form
+        className="mt-4 grid gap-3 rounded-bouton bg-gris p-3 sm:grid-cols-2 xl:grid-cols-4"
+        onSubmit={(event) => void create(event)}
+      >
+        <div>
+          <label htmlFor="nouveau-role" className="block text-sm font-semibold">
+            Rôle
+          </label>
+          <select
+            id="nouveau-role"
+            className="champ mt-1"
+            value={form.role}
+            onChange={(e) => setForm({ ...form, role: e.target.value as Role })}
+          >
+            <option value="conseiller">Conseiller</option>
+            <option value="admin">Administrateur</option>
+          </select>
+        </div>
         <div>
           <label htmlFor="nouvel-identifiant" className="block text-sm font-semibold">
             Identifiant
@@ -101,7 +143,7 @@ function UsersSection() {
         </div>
         <div className="flex items-end">
           <button type="submit" className="bouton-principal w-full">
-            Créer un administrateur
+            {form.role === "admin" ? "Créer un administrateur" : "Créer un conseiller"}
           </button>
         </div>
       </form>
@@ -118,8 +160,8 @@ function UsersSection() {
         Comptes clients ({clients?.length ?? 0})
       </h2>
       <p className="mt-1 text-sm text-texte-2">
-        Comptes créés par les clients eux-mêmes. Chaque client ne voit que ses propres
-        conversations.
+        Comptes créés par les clients eux-mêmes. Chaque client ne voit que ses propres conversations
+        ; l'administrateur les lit dans « Mes conversations ».
       </p>
       {clients && clients.length > 0 && (
         <table className="mt-2 w-full text-sm" aria-labelledby="titre-clients">

@@ -13,12 +13,13 @@ import logging
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from darijacare.api.conversations import summaries
 from darijacare.api.deps import AppState, get_db, get_state, rate_limit, require_client
-from darijacare.api.models import Client, Conversation, Message
+from darijacare.api.models import Client, Conversation
 from darijacare.api.routes_public import open_session, session_token
 from darijacare.api.schemas import (
     ClientIn,
@@ -41,7 +42,6 @@ log = logging.getLogger("darijacare.api.clients")
 router = APIRouter(prefix="/clients", tags=["comptes clients"])
 register_limit = Depends(rate_limit("register", "rate_limit_register_per_minute"))
 login_limit = Depends(rate_limit("login", "rate_limit_login_per_minute"))
-PREVIEW_CHARS = 80
 
 
 def account_token(state: AppState, client: Client) -> ClientTokenOut:
@@ -105,43 +105,7 @@ def conversations(
     client: Client = Depends(require_client), db: Session = Depends(get_db)
 ) -> list[ConversationSummary]:
     """The account's conversations, most recent first."""
-    stats = (
-        select(
-            Message.conversation_id,
-            func.count().label("n"),
-            func.max(Message.created_at).label("last_at"),
-            func.min(Message.turn).label("first_turn"),
-        )
-        .group_by(Message.conversation_id)
-        .subquery()
-    )
-    first = (
-        select(Message.conversation_id, Message.text)
-        .join(
-            stats,
-            (Message.conversation_id == stats.c.conversation_id)
-            & (Message.turn == stats.c.first_turn),
-        )
-        .subquery()
-    )
-    rows = db.execute(
-        select(Conversation, stats.c.n, stats.c.last_at, first.c.text)
-        .outerjoin(stats, stats.c.conversation_id == Conversation.id)
-        .outerjoin(first, first.c.conversation_id == Conversation.id)
-        .where(Conversation.client_id == client.id)
-        .order_by(func.coalesce(stats.c.last_at, Conversation.created_at).desc())
-    ).all()
-    return [
-        ConversationSummary(
-            session_id=c.session_id,
-            created_at=c.created_at,
-            status=c.status,
-            messages=int(n or 0),
-            preview=(text or "")[:PREVIEW_CHARS],
-            last_at=last_at,
-        )
-        for c, n, last_at, text in rows
-    ]
+    return summaries(db, Conversation.client_id == client.id)
 
 
 @router.post("/me/sessions", response_model=SessionOut, status_code=status.HTTP_201_CREATED)

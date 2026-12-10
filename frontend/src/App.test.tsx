@@ -40,13 +40,14 @@ describe("App", () => {
     expect(screen.queryByText(/Projet académique/)).toBeNull();
     expect(screen.queryByText(/fiches fictives/)).toBeNull();
     expect(screen.getAllByRole("link", { name: "S'inscrire" }).length).toBeGreaterThan(0);
-    expect(screen.queryByRole("link", { name: "Escalades" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Suivi des demandes" })).toBeNull();
+    expect(screen.queryByText(/Mode administrateur/)).toBeNull();
   });
 
-  it("sends anonymous visitors of admin pages to the administrator login", async () => {
-    renderAt("/console");
+  it("sends anonymous visitors of staff pages to the staff login", async () => {
+    renderAt("/suivi");
     expect(
-      await screen.findByRole("heading", { name: "Connexion administrateur" }),
+      await screen.findByRole("heading", { name: "Connexion du personnel" }),
     ).toBeInTheDocument();
   });
 
@@ -87,7 +88,36 @@ describe("App", () => {
       "Bearer jeton-admin",
     );
     expect(screen.getByRole("link", { name: "Base et modèles" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Escalades" })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Suivi des demandes" }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Mode administrateur/)).toBeInTheDocument();
+    expect(screen.queryByText(/pas en mode client/)).toBeNull();
+  });
+
+  it("sends an advisor to the customers' requests, without the advisor button", async () => {
+    mockFetch({
+      "POST /auth/login": () =>
+        json({
+          access_token: "jeton-c",
+          token_type: "bearer",
+          expires_in: 900,
+          role: "conseiller",
+        }),
+      "GET /intents": () => json([]),
+      "GET /escalades": () => json([]),
+    });
+    const user = userEvent.setup();
+    renderAt("/admin/connexion");
+    await user.type(screen.getByLabelText("Identifiant"), "conseiller1");
+    await user.type(screen.getByLabelText("Mot de passe"), "un-mot-de-passe-long");
+    await user.click(screen.getByRole("button", { name: "Se connecter" }));
+    expect(
+      await screen.findByRole("heading", { name: "Demandes des clients" }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Mode conseiller/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Tableau de bord" })).toBeNull();
+    await user.click(screen.getByRole("link", { name: "Assistant" }));
+    expect(await screen.findByText(/sans demande de conseiller/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Parler à un conseiller" })).toBeNull();
   });
 
   it("logs the administrator out when the API answers 401", async () => {
@@ -96,9 +126,9 @@ describe("App", () => {
       "GET /escalades": () => json({ detail: "Jeton invalide ou expiré." }, 401),
       "GET /intents": () => json([]),
     });
-    renderAt("/console");
+    renderAt("/suivi");
     expect(
-      await screen.findByRole("heading", { name: "Connexion administrateur" }),
+      await screen.findByRole("heading", { name: "Connexion du personnel" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Session expirée");
   });
@@ -119,17 +149,23 @@ describe("App", () => {
             messages: 2,
             preview: "kifach nchouf solde dyali",
             last_at: "2026-12-08T10:05:00Z",
+            owner: "salma",
+            owner_kind: "client",
+            case_number: null,
+            escalation_status: null,
           },
         ]),
       "POST /clients/me/conversations/s-a/session": () =>
         json({ session_id: "s-a", session_token: "jeton-s-a", expires_in: 86400 }),
       "GET /sessions/s-a/messages": () => json({ items: [], total: 0, limit: 100, offset: 0 }),
+      "GET /sessions/s-a/conseiller": () => json({ case: null, messages: [] }),
     });
     renderAt("/historique");
     expect(await screen.findByText("kifach nchouf solde dyali")).toBeInTheDocument();
     expect(await screen.findByText("Aucun message.")).toBeInTheDocument();
     expect(calls[0]?.headers.authorization).toBe("Bearer jeton-compte");
     expect(calls.at(-1)?.headers.authorization).toBe("Bearer jeton-s-a");
+    expect(screen.queryByRole("button", { name: "Réinitialiser la session" })).toBeNull();
     expect(screen.getByText("salma", { selector: "span" })).toBeInTheDocument();
   });
 });

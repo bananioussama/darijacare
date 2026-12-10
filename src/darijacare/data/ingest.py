@@ -71,12 +71,12 @@ def _license_text(source: dict[str, Any]) -> str:
 def _attribution_md(source: dict[str, Any]) -> str:
     return f"""# Attribution
 
-- **Titre** : {source['title']}
-- **Auteur** : {source['author']}
-- **Année** : {source['year']}
-- **Lien** : {source['url']}
-- **Révision figée** : `{source['revision']}`
-- **Licence** : [{source['license']}]({source['license_url']})
+- **Titre** : {source["title"]}
+- **Auteur** : {source["author"]}
+- **Année** : {source["year"]}
+- **Lien** : {source["url"]}
+- **Révision figée** : `{source["revision"]}`
+- **Licence** : [{source["license"]}]({source["license_url"]})
 
 Données **synthétiques** générées par des modèles de langage, non relues par des
 locuteurs natifs (voir `DATASET_CARD.md`).

@@ -23,7 +23,8 @@ FRENCH_ACCENT_RE = re.compile(r"[àâçéèêëîïôûùœ]", re.IGNORECASE)
 FRENCH_ELISION_RE = re.compile(r"\b(?:l|d|j|n|s|c|qu|m|t)['’][a-zàâçéèêëîïôûùœ]", re.IGNORECASE)
 LATIN_WORD_RE = re.compile(r"[a-zàâäçéèêëîïôöùûüÿœ]+", re.IGNORECASE)
 
-FRENCH_WORDS: frozenset[str] = frozenset("""
+FRENCH_WORDS: frozenset[str] = frozenset(
+    """
     le la les un une des du de au aux et est sont pas ne je tu il elle nous vous ils
     mon ma mes ton ta son sa ses votre vos notre nos ce cet cette ces qui que quoi
     pour par avec sans dans sur sous mais ou donc car plus moins très tout tous
@@ -37,7 +38,8 @@ FRENCH_WORDS: frozenset[str] = frozenset("""
     signal alerte affichage commande garantie chargeur mise solde restant actuel
     disparu automatique notification frais contrat couverture montagne retard débit
     coupure panne vite consulter
-    """.split())
+    """.split()
+)
 
 Script = str  # "arabic" | "arabizi" | "mixed"
 

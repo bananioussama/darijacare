@@ -1,4 +1,5 @@
-// Connexion de l'administrateur (F-UI-08). Les clients se connectent sur /connexion.
+// Connexion du personnel : administrateur ou conseiller (F-UI-08). Les clients se
+// connectent sur /connexion.
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
@@ -8,7 +9,7 @@ import AuthShell from "../components/AuthShell";
 import { useTitle } from "../lib/useTitle";
 
 export default function LoginPage() {
-  useTitle("Connexion administrateur");
+  useTitle("Connexion du personnel");
   const { login, notice, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,9 +51,10 @@ export default function LoginPage() {
 
   return (
     <AuthShell variant="admin">
-      <h1 className="titre-page">Connexion administrateur</h1>
+      <h1 className="titre-page">Connexion du personnel</h1>
       <p className="mt-1 text-sm text-texte-2">
-        Réservée aux administrateurs. La session dure 15 minutes.
+        Administrateurs et conseillers. Les comptes des conseillers sont créés par un
+        administrateur. La session dure 15 minutes.
       </p>
       {notice && (
         <p className="mt-3 rounded-bouton bg-[#FFF7D6] p-3 text-sm text-[#7A4B00]" role="status">

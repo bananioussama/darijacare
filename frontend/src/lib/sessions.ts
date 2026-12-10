@@ -9,6 +9,8 @@ export interface StoredSession {
   expires_at: string;
   preview: string;
   closed: boolean;
+  /** Dernier échange (message à l'assistant ou au conseiller), à défaut ``created_at``. */
+  last_at?: string;
 }
 
 const KEY = "darijacare.sessions";
@@ -22,9 +24,30 @@ export function isExpired(session: StoredSession, now = Date.now()): boolean {
   return Date.parse(session.expires_at) <= now;
 }
 
-/** Session à poursuivre dans le chat : la plus récente, ouverte et non expirée. */
-export function currentSession(): StoredSession | null {
-  return listSessions().find((s) => !s.closed && !isExpired(s)) ?? null;
+/** Même jour du calendrier local (« aujourd'hui » si ``now`` est omis). */
+export function sameDay(iso: string | null | undefined, now = new Date()): boolean {
+  if (!iso) return false;
+  const d = new Date(iso);
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+/** Session à poursuivre dans le chat : la plus récente, ouverte, non expirée et utilisée
+ * aujourd'hui. Une conversation d'un autre jour laisse place à une nouvelle page. */
+export function currentSession(now = new Date()): StoredSession | null {
+  return (
+    listSessions().find(
+      (s) => !s.closed && !isExpired(s, now.getTime()) && sameDay(s.last_at ?? s.created_at, now),
+    ) ?? null
+  );
+}
+
+/** Note l'activité d'une session (pour la règle « même jour »). */
+export function touchSession(session_id: string): void {
+  updateSession(session_id, { last_at: new Date().toISOString() });
 }
 
 export function saveSession(

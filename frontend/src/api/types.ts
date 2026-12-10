@@ -2,8 +2,8 @@
 
 export type Script = "arabic" | "arabizi" | "mixed";
 export type Lang = "fr" | "ar" | "arabizi";
-/** Seul rôle du personnel : administrateur. */
-export type Role = "admin";
+/** Rôles du personnel : administrateur et conseiller. */
+export type Role = "admin" | "conseiller";
 export type EscalationStatus = "nouveau" | "en_cours" | "cloture";
 export type PriorityLevel = "critique" | "haute" | "normale" | "basse";
 
@@ -182,7 +182,7 @@ export interface ClientAdminOut {
   conversations: number;
 }
 
-/** Une conversation du client connecté (GET /clients/me/conversations). */
+/** Une conversation (du compte connecté, ou listée pour l'administrateur). */
 export interface ConversationSummary {
   session_id: string;
   created_at: string;
@@ -190,6 +190,41 @@ export interface ConversationSummary {
   messages: number;
   preview: string;
   last_at: string | null;
+  owner: string | null;
+  owner_kind: "client" | "personnel" | "anonyme";
+  case_number: string | null;
+  escalation_status: EscalationStatus | null;
+}
+
+/** Message échangé entre le client et le conseiller d'un dossier. */
+export interface ExchangeOut {
+  id: string;
+  author: "client" | "conseiller";
+  text: string;
+  created_at: string;
+  advisor: string | null;
+}
+
+export interface AdvisorCase {
+  case_number: string;
+  status: EscalationStatus;
+  advisor: string | null;
+  created_at: string;
+  taken_at: string | null;
+  closed_at: string | null;
+}
+
+/** Dossier d'une conversation et échange avec le conseiller (GET /sessions/{id}/conseiller). */
+export interface AdvisorThread {
+  case: AdvisorCase | null;
+  messages: ExchangeOut[];
+}
+
+/** Conversation lue par l'administrateur. */
+export interface ConversationDetail {
+  summary: ConversationSummary;
+  messages: MessageOut[];
+  thread: AdvisorThread;
 }
 
 export interface EscalationOut {
@@ -207,6 +242,10 @@ export interface EscalationOut {
   intent: string | null;
   script: Script | null;
   corrected_intent: string | null;
+  client: string | null;
+  exchanges: number;
+  last_exchange_at: string | null;
+  last_exchange_author: "client" | "conseiller" | null;
 }
 
 export interface ProposedFiche {
@@ -223,6 +262,7 @@ export interface EscalationDetail extends EscalationOut {
   analysis: NluAnalysis | null;
   proposed_fiche: ProposedFiche | null;
   history: MessageOut[];
+  thread: ExchangeOut[];
 }
 
 export interface AnalyticsSummary {

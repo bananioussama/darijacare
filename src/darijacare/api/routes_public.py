@@ -5,6 +5,10 @@ returns a session token. That token only gives access to its own conversation (h
 feedback): a session never sees another session's messages. A customer with an account
 opens its sessions through ``/clients/me/...`` (``routes_clients``): the conversations are
 then kept with the account.
+
+When the conversation has a case with an advisor, the customer and the advisor exchange
+messages with ``/sessions/{id}/conseiller``: the session token is enough, so a customer
+without an account can also talk to the advisor (for the 24 hours of the token).
 """
 
 from __future__ import annotations
@@ -21,6 +25,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from darijacare.api.conversations import advisor_thread, exchange_out
 from darijacare.api.deps import (
     AppState,
     get_db,
@@ -29,9 +34,12 @@ from darijacare.api.deps import (
     rate_limit,
     require_session,
 )
-from darijacare.api.models import Conversation, Feedback, FicheKB, Message
+from darijacare.api.models import Conversation, EchangeConseiller, Feedback, FicheKB, Message
 from darijacare.api.schemas import (
+    AdvisorThread,
     ChatIn,
+    ExchangeIn,
+    ExchangeOut,
     FeedbackIn,
     FeedbackOut,
     HealthOut,
@@ -129,11 +137,14 @@ def session_token(state: AppState, session_id: str) -> SessionOut:
 
 
 def open_session(
-    db: Session, state: AppState, client_id: uuid.UUID | None = None
+    db: Session,
+    state: AppState,
+    client_id: uuid.UUID | None = None,
+    staff_id: uuid.UUID | None = None,
 ) -> tuple[Conversation, SessionOut]:
-    """Create a conversation (owned by ``client_id`` if given) and its token (not committed)."""
+    """Create a conversation (owned by an account if given) and its token (not committed)."""
     session_id = secrets.token_urlsafe(24)
-    conversation = Conversation(session_id=session_id, client_id=client_id)
+    conversation = Conversation(session_id=session_id, client_id=client_id, staff_id=staff_id)
     db.add(conversation)
     db.flush()
     return conversation, session_token(state, session_id)
@@ -200,9 +211,48 @@ def reset_session(
     """Close the conversation and open a new one (history stays readable with the old token)."""
     conversation = own_conversation(db, principal, session_id)
     conversation.status = "close"
-    _, out = open_session(db, state, conversation.client_id)
+    _, out = open_session(db, state, conversation.client_id, conversation.staff_id)
     db.commit()
     return out
+
+
+@router.get("/sessions/{session_id}/conseiller", response_model=AdvisorThread, tags=["sessions"])
+def advisor_exchange(
+    session_id: str,
+    principal: Principal = Depends(require_session),
+    db: Session = Depends(get_db),
+) -> AdvisorThread:
+    """The case of the caller's conversation and the messages exchanged with the advisor."""
+    return advisor_thread(own_conversation(db, principal, session_id).escalation)
+
+
+@router.post(
+    "/sessions/{session_id}/conseiller",
+    response_model=ExchangeOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[chat_limit],
+    tags=["sessions"],
+)
+def write_to_advisor(
+    session_id: str,
+    body: ExchangeIn,
+    principal: Principal = Depends(require_session),
+    db: Session = Depends(get_db),
+) -> ExchangeOut:
+    """Send a message to the advisor of the conversation's open case (text masked)."""
+    escalation = own_conversation(db, principal, session_id).escalation
+    if escalation is None or escalation.status == "cloture":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Aucune demande de conseiller ouverte dans cette conversation.",
+        )
+    text = mask_pii(body.text.strip())
+    if not text:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Message vide.")
+    row = EchangeConseiller(escalation_id=escalation.id, author="client", text=text)
+    db.add(row)
+    db.commit()
+    return exchange_out(row)
 
 
 def sse(event: str, data: Any) -> str:

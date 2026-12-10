@@ -1,5 +1,5 @@
 // Comptes clients sur la pile HTTPS : inscription, conversation gardée dans le compte,
-// reconnexion, et un autre compte qui ne voit pas cette conversation.
+// reconnexion le même jour (conversation réaffichée), et un autre compte qui ne voit pas cette conversation.
 // Chaque lancement laisse deux comptes de test « e2e.client.<horodatage>[.b] ».
 import { expect, test, type Page } from "@playwright/test";
 
@@ -37,6 +37,9 @@ test("compte client : la conversation reste dans le compte, et seulement dans le
   await page.getByLabel("Mot de passe").fill(PASSWORD);
   await page.getByRole("button", { name: "Se connecter" }).click();
   await expect(page.getByRole("heading", { name: "Assistant clientèle" })).toBeVisible();
+  // Reconnexion le même jour : l'assistant réaffiche directement la dernière conversation.
+  await expect(page.getByText(text, { exact: true })).toBeVisible();
+  await expect(page.locator("article[aria-busy='false']").first()).toBeVisible();
   await page.getByRole("link", { name: "Mes conversations" }).click();
   await expect(page.getByRole("button", { name: new RegExp(text) })).toBeVisible();
 

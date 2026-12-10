@@ -4,6 +4,9 @@ Escalation flow (cahier des charges, Figure 3): when the decision escalates, an
 :class:`Escalade` is created (or raised) with its priority, a summary and a case
 number, and the reply tells the customer this number. Each conversation has at most
 one escalation; a new escalation on a closed case reopens it.
+
+Conversations of staff accounts (administrators and advisors trying the assistant) are
+never escalated: an advisor does not ask an advisor for help.
 """
 
 from __future__ import annotations
@@ -26,6 +29,9 @@ from darijacare.pipeline import AssistantReply, DarijaCareAssistant
 log = logging.getLogger("darijacare.api.chat")
 
 SUMMARY_MAX_CHARS = 2000
+STAFF_NO_ESCALATION = (
+    "(Compte du personnel : aucune demande de conseiller n'est créée pour vos conversations.)"
+)
 
 
 @dataclass
@@ -77,9 +83,12 @@ class ChatService:
         """Process ``text`` in ``conversation`` and commit the exchange.
 
         ``request_human``: the customer pressed « Parler à un conseiller » (always escalated).
+        Staff conversations are never escalated.
         """
+        staff = conversation.staff_id is not None
         state = ConversationState(
-            clarification_pending=conversation.clarification_pending, human_requested=request_human
+            clarification_pending=conversation.clarification_pending,
+            human_requested=request_human and not staff,
         )
         with self._lock:
             reply = self.assistant.handle(text, state)
@@ -119,7 +128,9 @@ class ChatService:
         db.add(message)
         db.flush()
         escalation = None
-        if reply.escalate:
+        if reply.escalate and staff:
+            message.reply = f"{reply.text}\n{STAFF_NO_ESCALATION}"
+        elif reply.escalate:
             escalation = self._escalate(db, conversation, message, reply)
             line = self.assistant.responder.case_number_line(reply.script, escalation.case_number)
             message.reply = f"{reply.text}\n{line}"

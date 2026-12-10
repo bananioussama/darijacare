@@ -8,13 +8,19 @@ import { Icon } from "./Icons";
 export default function Composer({
   disabled,
   onSend,
+  placeholder = "Écrivez en arabe, en arabizi ou en darija mêlée de français…",
+  label = "Votre message",
+  minChars = MIN_CHARS,
 }: {
   disabled: boolean;
   onSend: (text: string) => void;
+  placeholder?: string;
+  label?: string;
+  minChars?: number;
 }) {
   const [text, setText] = useState("");
   const length = text.trim().length;
-  const valid = length >= MIN_CHARS && length <= MAX_CHARS;
+  const valid = length >= minChars && length <= MAX_CHARS;
 
   function submit(): void {
     if (!valid || disabled) return;
@@ -32,7 +38,7 @@ export default function Composer({
     >
       <div className="flex-1">
         <label htmlFor="message" className="sr-only">
-          Votre message
+          {label}
         </label>
         <textarea
           id="message"
@@ -40,7 +46,7 @@ export default function Composer({
           rows={2}
           maxLength={MAX_CHARS}
           className="min-h-14 w-full resize-none rounded-bouton bg-transparent px-2 py-2 text-base leading-relaxed text-texte placeholder:text-texte-2 focus:outline-none focus-visible:outline-none"
-          placeholder="Écrivez en arabe, en arabizi ou en darija mêlée de français…"
+          placeholder={placeholder}
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
@@ -52,8 +58,8 @@ export default function Composer({
           aria-describedby="message-aide"
         />
         <p id="message-aide" className="px-2 pt-1 text-xs text-texte-2">
-          {length > 0 && length < MIN_CHARS
-            ? `${MIN_CHARS} caractères minimum.`
+          {length > 0 && length < minChars
+            ? `${minChars} caractères minimum.`
             : `${length}/${MAX_CHARS} · Entrée pour envoyer, Maj+Entrée pour aller à la ligne.`}
         </p>
       </div>

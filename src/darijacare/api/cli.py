@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("db-upgrade", help="appliquer les migrations Alembic")
     cu = sub.add_parser("create-user", help="créer un compte administrateur")
     cu.add_argument("--username", required=True)
-    cu.add_argument("--role", default="admin", choices=["admin"])
+    cu.add_argument("--role", default="admin", choices=["admin", "conseiller"])
     sub.add_parser("ensure-index", help="indexer la base dans Qdrant si besoin")
     # serve : poste local (127.0.0.1) ; start : conteneur, joignable par le frontal seulement.
     for name, default_host in (("serve", "127.0.0.1"), ("start", "0.0.0.0")):

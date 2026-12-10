@@ -1,11 +1,12 @@
 // Coquille de l'application : barre latérale violet nuit fixe (bureau), menu repliable sur
-// mobile, lien d'évitement vers le contenu. Les entrées de l'administrateur n'apparaissent
-// qu'après sa connexion ; l'API revérifie toujours les droits.
+// mobile, lien d'évitement vers le contenu. Les entrées du personnel (administrateur,
+// conseiller) n'apparaissent qu'après sa connexion, avec un bandeau qui rappelle le mode ;
+// l'API revérifie toujours les droits.
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 
 import type { Role } from "../api/types";
-import { useAuth } from "../lib/auth";
+import { ROLE_LABELS, useAuth } from "../lib/auth";
 import { useClient } from "../lib/clientAuth";
 import { BrandMark, Icon, type IconName } from "./Icons";
 
@@ -14,7 +15,7 @@ interface NavItem {
   label: string;
   icon: IconName;
   roles: Role[] | null;
-  group: "client" | "personnel";
+  group: "client" | "conseiller" | "personnel";
 }
 
 const NAV: NavItem[] = [
@@ -27,8 +28,15 @@ const NAV: NavItem[] = [
     group: "client",
   },
   {
-    to: "/console",
-    label: "Escalades",
+    to: "/conseiller",
+    label: "Demandes des clients",
+    icon: "headset",
+    roles: ["conseiller"],
+    group: "conseiller",
+  },
+  {
+    to: "/suivi",
+    label: "Suivi des demandes",
     icon: "headset",
     roles: ["admin"],
     group: "personnel",
@@ -51,8 +59,32 @@ const NAV: NavItem[] = [
 
 const GROUP_LABELS: Record<NavItem["group"], string> = {
   client: "Client",
+  conseiller: "Conseiller",
   personnel: "Administration",
 };
+
+/** Bandeau du mode personnel : on ne confond pas son espace avec celui d'un client. */
+function ModeBanner({ role, username }: { role: Role; username: string }) {
+  const admin = role === "admin";
+  return (
+    <div
+      role="note"
+      className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-carte px-4 py-3 text-sm shadow-sm ring-1 ${
+        admin
+          ? "bg-linear-to-r from-profond to-vif text-white ring-profond/30"
+          : "bg-linear-to-r from-[#0f5e4f] to-[#16806b] text-white ring-[#0f5e4f]/30"
+      }`}
+    >
+      <p className="flex items-center gap-2 font-semibold">
+        <Icon name={admin ? "shield" : "headset"} className="size-5" />
+        Mode {admin ? "administrateur" : "conseiller"}
+      </p>
+      <p className="text-white/85">
+        Connecté : <strong dir="ltr">{username}</strong> ({ROLE_LABELS[role].toLowerCase()})
+      </p>
+    </div>
+  );
+}
 
 const LINK =
   "group relative flex min-h-11 items-center gap-3 rounded-bouton px-3 text-sm font-medium transition focus-visible:outline-lumineux";
@@ -113,7 +145,7 @@ export default function Layout() {
   const items = NAV.filter(
     (item) => item.roles === null || (user && item.roles.includes(user.role)),
   );
-  const groups = (["client", "personnel"] as const)
+  const groups = (["client", "conseiller", "personnel"] as const)
     .map((group) => ({ group, entries: items.filter((item) => item.group === group) }))
     .filter(({ entries }) => entries.length > 0);
 
@@ -122,7 +154,7 @@ export default function Layout() {
       {groups.map(({ group, entries }) => (
         <div key={group} className="space-y-1">
           <p className="px-3 pb-1 text-[0.7rem] font-semibold tracking-[0.14em] text-lavande/60 uppercase">
-            {GROUP_LABELS[group]}
+            {group === "client" && user ? "Mon espace" : GROUP_LABELS[group]}
           </p>
           {entries.map((item) => (
             <NavLink
@@ -148,7 +180,11 @@ export default function Layout() {
 
       <div className="mt-auto space-y-3 border-t border-white/10 pt-5 text-sm">
         {user ? (
-          <AccountCard name={user.username} subtitle="Administrateur" onLogout={() => logout()} />
+          <AccountCard
+            name={user.username}
+            subtitle={ROLE_LABELS[user.role]}
+            onLogout={() => logout()}
+          />
         ) : client ? (
           <AccountCard
             name={client.username}
@@ -229,6 +265,7 @@ export default function Layout() {
         className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9"
       >
         <div className="mx-auto max-w-7xl">
+          {user && <ModeBanner role={user.role} username={user.username} />}
           <Outlet />
         </div>
       </main>

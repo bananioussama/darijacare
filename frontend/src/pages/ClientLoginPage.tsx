@@ -100,7 +100,7 @@ export default function ClientLoginPage() {
       </Link>
       <p className="mt-6 text-center text-xs text-texte-2">
         <Link to="/admin/connexion" className="underline hover:text-vif">
-          Accès administrateur
+          Accès personnel (administrateur, conseiller)
         </Link>
       </p>
     </AuthShell>

@@ -3,10 +3,11 @@
 Three domains:
 
 * conversation: :class:`Conversation`, :class:`Message` (with its NLU predictions and
-  its decision), :class:`Feedback`, :class:`Escalade`, :class:`Utilisateur` (staff
-  accounts: administrators only) and :class:`Client` (customer accounts created by the
-  customers themselves; each one sees only its own conversations). A customer may also
-  chat without an account: the conversation then only has a session;
+  its decision), :class:`Feedback`, :class:`Escalade` and its exchange with an advisor
+  (:class:`EchangeConseiller`), :class:`Utilisateur` (staff accounts: administrators
+  and advisors) and :class:`Client` (customer accounts created by the customers
+  themselves). A customer may also chat without an account: the conversation then only
+  has a session (24 h). Staff accounts also keep their own assistant conversations;
 * knowledge: :class:`FicheKB` (one row per fiche and language) and :class:`Chunk`
   (mirror of the Qdrant points);
 * steering: :class:`ModeleNLU`, :class:`ExecutionEvaluation`, :class:`ConfigDecision`.
@@ -45,12 +46,13 @@ from darijacare.api.db import Base
 
 JSONType = JSON().with_variant(JSONB(), "postgresql")
 
-ROLES = ("admin",)
+ROLES = ("admin", "conseiller")
 SCRIPTS = ("arabic", "arabizi", "mixed")
 CONVERSATION_STATUSES = ("ouverte", "escaladee", "close")
 ESCALATION_STATUSES = ("nouveau", "en_cours", "cloture")
 FEEDBACK_RATINGS = ("utile", "a_corriger")
 FEEDBACK_AUTHORS = ("client", "conseiller")
+EXCHANGE_AUTHORS = ("client", "conseiller")
 MODEL_STATUSES = ("en_service", "archive", "rejete")
 
 
@@ -67,10 +69,11 @@ def _one_of(column: str, values: Sequence[str]) -> str:
 
 
 class Utilisateur(Base):
-    """Staff account (administrator). Passwords are stored as Argon2id hashes only.
+    """Staff account: administrator or advisor. Passwords are stored as Argon2id hashes only.
 
-    ``pending`` is kept for the history of the schema: staff self-registration was removed,
-    administrators are created with ``python -m darijacare.api.cli create-user``.
+    Administrators are created with ``python -m darijacare.api.cli create-user`` or by
+    another administrator, who also creates the advisor accounts. ``pending`` is kept for
+    the history of the schema (staff self-registration was removed).
     """
 
     __tablename__ = "utilisateur"
@@ -122,7 +125,13 @@ class Conversation(Base):
     )
     """Owner account; ``None`` for a conversation opened without an account."""
 
+    staff_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("utilisateur.id", ondelete="CASCADE"), index=True
+    )
+    """Staff owner (administrator or advisor using the assistant); never escalated."""
+
     client: Mapped[Client | None] = relationship(back_populates="conversations")
+    staff: Mapped[Utilisateur | None] = relationship()
 
     messages: Mapped[list[Message]] = relationship(
         back_populates="conversation", order_by="Message.turn", cascade="all, delete-orphan"
@@ -233,6 +242,38 @@ class Escalade(Base):
 
     conversation: Mapped[Conversation] = relationship(back_populates="escalation")
     message: Mapped[Message] = relationship()
+    advisor: Mapped[Utilisateur | None] = relationship()
+    exchanges: Mapped[list[EchangeConseiller]] = relationship(
+        back_populates="escalation",
+        order_by="EchangeConseiller.created_at",
+        cascade="all, delete-orphan",
+    )
+
+
+class EchangeConseiller(Base):
+    """One message of the conversation between the customer and the advisor of a case.
+
+    The customer writes with the session token of the conversation (with or without an
+    account); the customer's text is masked like the assistant messages.
+    """
+
+    __tablename__ = "echange_conseiller"
+    __table_args__ = (
+        CheckConstraint(_one_of("author", EXCHANGE_AUTHORS), name="ck_echange_conseiller_author"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    escalation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("escalade.id", ondelete="CASCADE"), index=True
+    )
+    author: Mapped[str] = mapped_column(String(16))
+    advisor_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("utilisateur.id", ondelete="SET NULL")
+    )
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    escalation: Mapped[Escalade] = relationship(back_populates="exchanges")
     advisor: Mapped[Utilisateur | None] = relationship()
 
 

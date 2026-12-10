@@ -1,10 +1,16 @@
-"""Staff routes: login, escalation console, analytics, administration.
+"""Staff routes: login, advisor requests, analytics, administration, staff conversations.
 
-The only staff role is **administrator**: it handles escalations, reads the dashboard,
-exports corrections and manages the knowledge base, the models and the accounts.
-Administrators are created by another administrator (``POST /admin/users``) or with
-``python -m darijacare.api.cli create-user``; there is no staff self-registration.
-Customers create their own accounts (``routes_clients``).
+Two staff roles:
+
+* **conseiller** (advisor): receives the requests to talk to an advisor, takes a case,
+  writes to the customer (``POST /escalades/{id}/echanges``) and closes the case;
+* **admin**: follows the requests and the advisors' answers (read only), reads the
+  dashboard and every conversation, manages the knowledge base, the models and the
+  accounts. Administrators create the advisor accounts (``POST /admin/users``).
+
+Both roles also have their own assistant conversations (``/staff/me/...``): they are
+never escalated. There is no staff self-registration; customers create their own
+accounts (``routes_clients``).
 
 Thresholds and the decision policy are changed in ``configs/decision.yaml`` (versioned,
 identified by its hash on every message), not through the API.
@@ -15,19 +21,22 @@ from __future__ import annotations
 import logging
 import uuid
 from datetime import timedelta
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from darijacare.api.conversations import advisor_thread, exchange_out, summaries, summary
 from darijacare.api.deps import AppState, get_db, get_state, rate_limit, require_staff
 from darijacare.api.models import (
     ESCALATION_STATUSES,
+    ROLES,
     Client,
     ConfigDecision,
     Conversation,
+    EchangeConseiller,
     Escalade,
     ExecutionEvaluation,
     Feedback,
@@ -37,13 +46,19 @@ from darijacare.api.models import (
     Utilisateur,
     utcnow,
 )
+from darijacare.api.routes_public import open_session, session_token
 from darijacare.api.schemas import (
     ClientAdminOut,
+    ConversationDetail,
+    ConversationSummary,
     EscalationDetail,
     EscalationOut,
     EscalationUpdate,
+    ExchangeIn,
+    ExchangeOut,
     LoginIn,
     MessageOut,
+    SessionOut,
     TokenOut,
     UserIn,
     UserOut,
@@ -60,6 +75,8 @@ log = logging.getLogger("darijacare.api.staff")
 router = APIRouter()
 
 ADMIN = require_staff("admin")
+ADVISOR = require_staff("conseiller")
+STAFF_ANY = require_staff(*ROLES)
 login_limit = Depends(rate_limit("login", "rate_limit_login_per_minute"))
 
 
@@ -70,7 +87,7 @@ login_limit = Depends(rate_limit("login", "rate_limit_login_per_minute"))
 def login(
     body: LoginIn, db: Session = Depends(get_db), state: AppState = Depends(get_state)
 ) -> TokenOut:
-    """Administrator login: Argon2id check, then a 15-minute access token."""
+    """Staff login (administrator or advisor): Argon2id check, then a 15-minute token."""
     user = db.scalar(select(Utilisateur).where(Utilisateur.username == body.username))
     # Same work whether the account exists or not (no username enumeration by timing).
     valid = verify_password(user.password_hash if user else DUMMY_HASH, body.password)
@@ -81,7 +98,7 @@ def login(
             "Identifiants invalides.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    if user.pending or user.role != "admin":
+    if user.pending or user.role not in ROLES:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "Identifiants invalides.",
@@ -94,15 +111,17 @@ def login(
 
 
 @router.get("/auth/me", response_model=UserOut, tags=["auth"])
-def me(user: Utilisateur = Depends(ADMIN)) -> UserOut:
+def me(user: Utilisateur = Depends(STAFF_ANY)) -> UserOut:
     """The connected staff account."""
     return UserOut.model_validate(user)
 
 
-# --- advisor console -----------------------------------------------------------------
+# --- advisor requests ----------------------------------------------------------------
 
 
 def escalation_out(e: Escalade) -> EscalationOut:
+    last = e.exchanges[-1] if e.exchanges else None
+    owner = e.conversation.client
     return EscalationOut(
         id=e.id,
         case_number=e.case_number,
@@ -118,6 +137,10 @@ def escalation_out(e: Escalade) -> EscalationOut:
         intent=e.message.intent,
         script=e.message.script,
         corrected_intent=e.corrected_intent,
+        client=owner.username if owner else None,
+        exchanges=len(e.exchanges),
+        last_exchange_at=last.created_at if last else None,
+        last_exchange_author=last.author if last else None,
     )
 
 
@@ -126,10 +149,10 @@ def escalation_queue(
     statuses: list[str] = Query(["nouveau", "en_cours"], alias="status"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    _user: Utilisateur = Depends(ADMIN),
+    _user: Utilisateur = Depends(STAFF_ANY),
     db: Session = Depends(get_db),
 ) -> list[EscalationOut]:
-    """Queue sorted by priority (highest first), then by arrival time."""
+    """Requests sorted by priority (highest first), then by arrival time."""
     unknown = set(statuses) - set(ESCALATION_STATUSES)
     if unknown:
         raise HTTPException(
@@ -155,11 +178,11 @@ def get_escalation(db: Session, escalation_id: uuid.UUID) -> Escalade:
 @router.get("/escalades/{escalation_id}", response_model=EscalationDetail, tags=["escalades"])
 def escalation_detail(
     escalation_id: uuid.UUID,
-    _user: Utilisateur = Depends(ADMIN),
+    _user: Utilisateur = Depends(STAFF_ANY),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> EscalationDetail:
-    """Case file: message, NLU analysis, proposed fiche and conversation history."""
+    """Case file: message, NLU analysis, proposed fiche, history and advisor exchange."""
     e = get_escalation(db, escalation_id)
     message = e.message
     fiche = state.fiches.get(message.intent) if message.intent else None
@@ -184,6 +207,7 @@ def escalation_detail(
         analysis=message.analysis,
         proposed_fiche=proposed,
         history=[MessageOut.model_validate(m) for m in history],
+        thread=[exchange_out(x) for x in e.exchanges],
     )
 
 
@@ -191,7 +215,7 @@ def escalation_detail(
 def update_escalation(
     escalation_id: uuid.UUID,
     body: EscalationUpdate,
-    user: Utilisateur = Depends(ADMIN),
+    user: Utilisateur = Depends(ADVISOR),
     db: Session = Depends(get_db),
     state: AppState = Depends(get_state),
 ) -> EscalationOut:
@@ -215,7 +239,7 @@ def update_escalation(
             )
         if e.advisor_id != user.id:
             raise HTTPException(
-                status.HTTP_403_FORBIDDEN, "Escalade prise par un autre administrateur."
+                status.HTTP_403_FORBIDDEN, "Escalade prise par un autre conseiller."
             )
         if body.corrected_intent is not None:
             if body.corrected_intent not in state.intents:
@@ -234,6 +258,35 @@ def update_escalation(
     db.commit()
     log.info("escalade mise à jour", extra={"escalation": e.case_number, "action": body.action})
     return escalation_out(e)
+
+
+@router.post(
+    "/escalades/{escalation_id}/echanges",
+    response_model=ExchangeOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["escalades"],
+)
+def write_to_customer(
+    escalation_id: uuid.UUID,
+    body: ExchangeIn,
+    user: Utilisateur = Depends(ADVISOR),
+    db: Session = Depends(get_db),
+) -> ExchangeOut:
+    """Advisor's answer to the customer, on a case the advisor has taken."""
+    e = get_escalation(db, escalation_id)
+    if e.status != "en_cours":
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Prenez le dossier en charge avant de répondre au client."
+        )
+    if e.advisor_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Escalade prise par un autre conseiller.")
+    text = body.text.strip()
+    if not text:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Message vide.")
+    row = EchangeConseiller(escalation_id=e.id, author="conseiller", advisor_id=user.id, text=text)
+    db.add(row)
+    db.commit()
+    return exchange_out(row)
 
 
 # --- analytics -----------------------------------------------------------------------
@@ -410,7 +463,7 @@ def decision_config(
 def create_user(
     body: UserIn, _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> UserOut:
-    """Create an administrator account (password stored as an Argon2id hash)."""
+    """Create an administrator or advisor account (password stored as an Argon2id hash)."""
     if db.scalar(select(Utilisateur).where(Utilisateur.username == body.username)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Identifiant déjà utilisé.")
     user = Utilisateur(
@@ -426,7 +479,7 @@ def create_user(
 def list_users(
     _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
 ) -> list[UserOut]:
-    """Administrator accounts."""
+    """Staff accounts (administrators and advisors)."""
     return [
         UserOut.model_validate(u)
         for u in db.scalars(select(Utilisateur).order_by(Utilisateur.username))
@@ -457,3 +510,90 @@ def list_clients(
         )
         for c in db.scalars(select(Client).order_by(Client.created_at.desc()))
     ]
+
+
+@router.get(
+    "/admin/conversations", response_model=list[ConversationSummary], tags=["administration"]
+)
+def all_conversations(
+    scope: Literal["clients", "anonymes"] = "clients",
+    limit: int = Query(100, ge=1, le=500),
+    _admin: Utilisateur = Depends(ADMIN),
+    db: Session = Depends(get_db),
+) -> list[ConversationSummary]:
+    """Conversations of the customers with an account, or of those without one."""
+    where = (
+        Conversation.client_id.is_not(None)
+        if scope == "clients"
+        else (Conversation.client_id.is_(None) & Conversation.staff_id.is_(None))
+    )
+    return summaries(db, where, limit=limit)
+
+
+@router.get(
+    "/admin/conversations/{session_id}",
+    response_model=ConversationDetail,
+    tags=["administration"],
+)
+def conversation_detail(
+    session_id: str, _admin: Utilisateur = Depends(ADMIN), db: Session = Depends(get_db)
+) -> ConversationDetail:
+    """One conversation: assistant turns and exchange with the advisor (masked texts)."""
+    c = db.scalar(select(Conversation).where(Conversation.session_id == session_id))
+    if c is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation introuvable.")
+    last = max((m.created_at for m in c.messages), default=None)
+    first = c.messages[0].text if c.messages else None
+    return ConversationDetail(
+        summary=summary(c, len(c.messages), last, first),
+        messages=[MessageOut.model_validate(m) for m in c.messages],
+        thread=advisor_thread(c.escalation),
+    )
+
+
+# --- staff's own assistant conversations -----------------------------------------------
+
+
+@router.get("/staff/me/conversations", response_model=list[ConversationSummary], tags=["personnel"])
+def staff_conversations(
+    user: Utilisateur = Depends(STAFF_ANY), db: Session = Depends(get_db)
+) -> list[ConversationSummary]:
+    """The connected staff account's own assistant conversations."""
+    return summaries(db, Conversation.staff_id == user.id)
+
+
+@router.post(
+    "/staff/me/sessions",
+    response_model=SessionOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["personnel"],
+)
+def staff_new_conversation(
+    user: Utilisateur = Depends(STAFF_ANY),
+    db: Session = Depends(get_db),
+    state: AppState = Depends(get_state),
+) -> SessionOut:
+    """Open a new assistant conversation kept with the staff account."""
+    _, out = open_session(db, state, staff_id=user.id)
+    db.commit()
+    return out
+
+
+@router.post(
+    "/staff/me/conversations/{session_id}/session", response_model=SessionOut, tags=["personnel"]
+)
+def staff_resume(
+    session_id: str,
+    user: Utilisateur = Depends(STAFF_ANY),
+    db: Session = Depends(get_db),
+    state: AppState = Depends(get_state),
+) -> SessionOut:
+    """A session token for one of the staff account's own conversations."""
+    conversation = db.scalar(
+        select(Conversation).where(
+            Conversation.session_id == session_id, Conversation.staff_id == user.id
+        )
+    )
+    if conversation is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversation introuvable.")
+    return session_token(state, conversation.session_id)

@@ -84,27 +84,74 @@ test("chat : trois écritures, script refusé sans exécution, transfert à un c
   expect(problems).toEqual([]);
 });
 
-test("escalades : l'administrateur prend le dossier du client puis le clôture", async ({
+/** Conseiller fixe des tests : créé une fois par l'administrateur, puis réutilisé. */
+const ADVISOR = "e2e.conseiller";
+const ADVISOR_PASSWORD = "e2e-conseiller-mot-de-passe";
+
+async function staffLogin(page: Page, username: string, password: string): Promise<void> {
+  await page.goto("/admin/connexion");
+  await page.getByLabel("Identifiant").fill(username);
+  await page.getByLabel("Mot de passe").fill(password);
+  await page.getByRole("button", { name: "Se connecter" }).click();
+}
+
+test("demandes : le conseiller prend le dossier, échange avec le client, puis le clôture", async ({
   page,
+  browser,
+  baseURL,
 }) => {
   expect(caseNumber, "le test précédent fournit le numéro de dossier").not.toBe("");
+  // L'administrateur crée le conseiller (déjà présent après un premier passage).
+  const admin = await (await browser.newContext({ ignoreHTTPSErrors: true, baseURL })).newPage();
+  const adminProblems = watch(admin);
+  await adminLogin(admin);
+  await admin.getByRole("link", { name: "Base et modèles" }).click();
+  await admin.getByLabel("Rôle").selectOption("conseiller");
+  await admin.locator("#nouvel-identifiant").fill(ADVISOR);
+  await admin.locator("#nouveau-mot-de-passe").fill(ADVISOR_PASSWORD);
+  await admin.getByRole("button", { name: "Créer un conseiller" }).click();
+  await expect(
+    admin.getByText(new RegExp(`Compte conseiller ${ADVISOR} créé|Identifiant déjà utilisé`)),
+  ).toBeVisible();
+
   const problems = watch(page);
-  await adminLogin(page);
-  await page.getByRole("link", { name: "Escalades" }).click();
-  await expect(page.getByRole("heading", { name: "Escalades", exact: true })).toBeVisible();
+  await staffLogin(page, ADVISOR, ADVISOR_PASSWORD);
+  await expect(page.getByRole("heading", { name: "Demandes des clients" })).toBeVisible();
+  await expect(page.getByText("Mode conseiller")).toBeVisible();
   await page.getByRole("button", { name: new RegExp(caseNumber) }).click();
   await expect(page.getByRole("heading", { name: `Dossier ${caseNumber}` })).toBeVisible();
   await page.getByRole("button", { name: "Prendre en charge" }).click();
+  await page.getByLabel("Réponse au client").fill("Salam, ana conseiller dyalek.");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+  const exchange = page.getByRole("region", { name: "Échange entre le client et le conseiller" });
+  await expect(exchange.getByText("Salam, ana conseiller dyalek.")).toBeVisible();
   await page.getByRole("button", { name: "Clôturer le dossier" }).click();
   const detail = page.locator("section[aria-labelledby='titre-dossier']");
   await expect(detail.getByText("Clôturé", { exact: true })).toBeVisible();
+
+  // L'administrateur suit la demande en lecture seule, dossiers clôturés compris.
+  await admin.getByRole("link", { name: "Suivi des demandes" }).first().click();
+  await admin.getByRole("checkbox", { name: "Afficher les dossiers clôturés" }).check();
+  await admin.getByRole("button", { name: new RegExp(caseNumber) }).click();
+  await expect(
+    admin
+      .getByRole("region", { name: "Échange entre le client et le conseiller" })
+      .getByText("Salam, ana conseiller dyalek."),
+  ).toBeVisible();
+  await expect(admin.getByRole("button", { name: "Prendre en charge" })).toHaveCount(0);
   expect(problems).toEqual([]);
+  expect(adminProblems).toEqual([]);
 });
 
 test("tableau de bord : indicateurs, répartition par écriture, graphiques", async ({ page }) => {
   const problems = watch(page);
   await adminLogin(page);
-  for (const label of ["Messages analysés", "F1 macro (test)", "Taux d'escalade", "Latence p95"]) {
+  for (const label of [
+    "Messages analysés",
+    "F1 macro du modèle (test)",
+    "Taux d'escalade",
+    "Latence p95",
+  ]) {
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(page.getByText("Répartition par écriture")).toBeVisible();

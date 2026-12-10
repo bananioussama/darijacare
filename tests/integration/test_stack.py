@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from darijacare.api.app import create_app
 from darijacare.api.db import Base
 from darijacare.api.models import Chunk as ChunkRow
-from darijacare.api.models import Escalade, FicheKB, Message, Utilisateur
+from darijacare.api.models import EchangeConseiller, Escalade, FicheKB, Message, Utilisateur
 from darijacare.api.security import hash_password
 from darijacare.config import get_paths, load_yaml
 from darijacare.decision.policy import DecisionPolicy
@@ -102,7 +102,7 @@ def test_migrations_match_the_models(migrated: str) -> None:
             version = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
     finally:
         engine.dispose()
-    assert diff == [] and version == "0003"  # 0003 : comptes clients
+    assert diff == [] and version == "0004"  # 0004 : conseillers et échanges
 
 
 def test_qdrant_indexing_is_idempotent(qdrant_url: str) -> None:
@@ -122,7 +122,7 @@ def test_qdrant_indexing_is_idempotent(qdrant_url: str) -> None:
 
 
 def test_full_journey(migrated: str, qdrant_url: str) -> None:
-    """Customer -> RAG answer from Qdrant -> escalation -> advisor takes and closes it."""
+    """Customer -> RAG answer from Qdrant -> escalation -> advisor takes, answers, closes."""
     paths = get_paths()
     rag_cfg = load_yaml(paths.configs / "rag.yaml")
     fiches = load_kb(REPO_ROOT / "kb")
@@ -155,28 +155,36 @@ def test_full_journey(migrated: str, qdrant_url: str) -> None:
             with Session(engine) as db:
                 db.add(
                     Utilisateur(
-                        username="admin1",
+                        username="conseiller1",
                         password_hash=hash_password("mot-de-passe-de-test-123"),
-                        role="admin",
+                        role="conseiller",
                     )
                 )
                 db.commit()
             login = c.post(
                 "/auth/login",
-                json={"username": "admin1", "password": "mot-de-passe-de-test-123"},
+                json={"username": "conseiller1", "password": "mot-de-passe-de-test-123"},
             )
             token = login.json()["access_token"]
             queue = c.get("/escalades", headers=auth(token)).json()
             assert [e["case_number"] for e in queue] == [case]
-            for action in ("prendre", "cloturer"):
-                r = c.patch(
-                    f"/escalades/{queue[0]['id']}", json={"action": action}, headers=auth(token)
-                )
-                assert r.status_code == 200, r.text
+            esc = queue[0]["id"]
+            r = c.patch(f"/escalades/{esc}", json={"action": "prendre"}, headers=auth(token))
+            assert r.status_code == 200, r.text
+            r = c.post(f"/escalades/{esc}/echanges", json={"text": "Salam"}, headers=auth(token))
+            assert r.status_code == 201, r.text
+            sid, session = lost["session"]["session_id"], lost["session"]["session_token"]
+            r = c.post(
+                f"/sessions/{sid}/conseiller", json={"text": "Shukran"}, headers=auth(session)
+            )
+            assert r.status_code == 201, r.text
+            r = c.patch(f"/escalades/{esc}", json={"action": "cloturer"}, headers=auth(token))
+            assert r.status_code == 200, r.text
 
         with Session(engine) as db:
             assert db.scalar(select(func.count()).select_from(Message)) == 2
             assert db.scalar(select(Escalade.status)) == "cloture"
+            assert db.scalar(select(func.count()).select_from(EchangeConseiller)) == 2
             assert db.scalar(select(func.count()).select_from(FicheKB)) == (75 + 27) * 3
             assert db.scalar(select(func.count()).select_from(ChunkRow)) == len(chunks)
             stored = db.scalars(select(Message.text)).all()
