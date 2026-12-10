@@ -154,6 +154,13 @@ export default function ChatPage() {
     if (turns.length > 0) endRef.current?.scrollIntoView({ block: "end" });
   }, [turns]);
 
+  // Un nouveau message de l'échange avec le conseiller (ou l'ouverture du dossier) reste
+  // visible au-dessus de la zone de saisie.
+  const exchangeCount = thread?.case ? thread.messages.length : -1;
+  useEffect(() => {
+    if (exchangeCount >= 0) endRef.current?.scrollIntoView({ block: "end" });
+  }, [exchangeCount]);
+
   const patch = useCallback(
     (
       key: string,
